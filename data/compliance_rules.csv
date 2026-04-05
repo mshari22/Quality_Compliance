@@ -1,0 +1,26 @@
+Category,RatedWattage_W,Tolerance_pct,LowerBound_W,UpperBound_W
+Smartphone Charger,20,5,19.0,21.0
+Fast Charger,65,5,61.75,68.25
+Laptop Adapter,90,5,85.5,94.5
+LED Smart TV,150,5,142.5,157.5
+Gaming Console,200,5,190.0,210.0
+Desktop PC,450,5,427.5,472.5
+Wi-Fi Router,12,5,11.4,12.6
+Electric Kettle,2000,5,1900.0,2100.0
+Microwave Oven,1200,5,1140.0,1260.0
+Bread Toaster,850,5,807.5,892.5
+Coffee Maker,1000,5,950.0,1050.0
+Hair Dryer,1800,5,1710.0,1890.0
+Vacuum Cleaner,1600,5,1520.0,1680.0
+Steam Iron,2200,5,2090.0,2310.0
+Refrigerator,300,5,285.0,315.0
+Split AC,1500,5,1425.0,1575.0
+Washing Machine,500,5,475.0,525.0
+Electric Fan,60,5,57.0,63.0
+Blender,400,5,380.0,420.0
+Electric Heater,2500,5,2375.0,2625.0
+Air Conditioner,2140,5,2033.0,2247.0
+Dishwasher,1750,5,1662.5,1837.5
+Dryer,3330,5,3163.5,3496.5
+Electric Oven,2000,5,1900.0,2100.0
+Water Heater,3060,5,2907.0,3213.0

@@ -1,0 +1,510 @@
+﻿ProductID,ProductName,Category,OriginCountry,RatedWattage,EnergyClass
+1,AquaSpin 800 LX,Washing Machine,Japan,422.45,D
+2,QuickCycle 900 V3,Washing Machine,China,595.25,A++
+3,EcoRinse 600 SE,Washing Machine,China,552.68,C
+4,ChefMate Slim MK2,Microwave Oven,Mexico,798.4,A
+5,ArcticKeep Elite MK2,Refrigerator,Japan,202.08,A+
+6,AquaHeat Pro V3,Water Heater,Italy,2639.78,A
+7,EcoBlend Max V2,Blender,India,1175.68,A++
+8,CleanSweep Pro LX,Vacuum Cleaner,Mexico,1892.93,A
+9,CrushWave 500 V3,Blender,South Korea,354.99,A
+10,EcoRinse 600 V3,Washing Machine,Turkey,490.06,D
+11,ThermalWave Elite GT,Water Heater,Brazil,2565.81,A
+12,FreshSpin Smart X1,Washing Machine,South Korea,567.07,A+
+13,SmartOven Plus LX,Electric Oven,Brazil,2979.05,D
+14,AirFlow X GT,Dryer,Sweden,4497.13,A++
+15,HeatWave 700 GT,Microwave Oven,Germany,961.05,A+
+16,PowerMix Ultra SE,Blender,France,1086.53,D
+17,ThermalBake Elite LX,Electric Oven,Taiwan,1279.26,C
+18,EcoDry Max MK2,Dryer,France,4673.03,A
+19,TurboHeat Elite Pro,Microwave Oven,China,681.82,A++
+20,ChillZone X MK2,Air Conditioner,France,2410.3,B
+21,IceCrush 800 LX,Blender,Thailand,1465.29,A++
+22,QuickCycle 900 LX,Washing Machine,Italy,684.3,A++
+23,JetStream Plus X1,Dishwasher,Taiwan,1744.47,D
+24,QuickDry Smart X1,Dishwasher,Germany,1809.22,D
+25,QuickDry Smart SE,Dishwasher,Sweden,1383.41,A+
+26,SmartDry Slim V2,Dryer,Turkey,3716.62,A++
+27,HydroClean Max LX,Washing Machine,South Korea,419.73,C
+28,CleanWave Pro Pro,Washing Machine,Sweden,708.01,C
+29,ChillZone X Pro,Air Conditioner,Japan,3356.49,A
+30,RapidAir Smart MK2,Dryer,Vietnam,4885.96,C
+31,EcoWarm Max MK2,Microwave Oven,Brazil,1495.63,A
+32,ConvectoHeat Slim Pro,Electric Oven,South Korea,1242.01,A++
+33,HeatFlow 200 SE,Water Heater,China,3265.32,A++
+34,IceMaster 500 V3,Refrigerator,Thailand,371.63,A
+35,QuickCycle 900 SE,Washing Machine,Turkey,439.24,A+
+36,TurboDry Elite Pro,Dryer,Turkey,2577.59,B
+37,QuickChef Pro V3,Microwave Oven,Italy,1193.08,B
+38,SmartVac 500 V2,Vacuum Cleaner,Brazil,1612.06,A++
+39,ChillStream Max GT,Refrigerator,Germany,340.18,A+
+40,WarmPulse X Pro,Microwave Oven,Japan,726.16,A
+41,CrispWave X V3,Electric Oven,Thailand,1886.26,C
+42,AquaSpin 800 V2,Washing Machine,Vietnam,784.5,A+
+43,EcoAir Slim Pro,Air Conditioner,Thailand,2099.67,B
+44,ArcticKeep Elite MK2,Refrigerator,France,100.65,A
+45,EcoBake Max MK2,Electric Oven,Taiwan,2393.18,C
+46,ThermalBake Elite SE,Electric Oven,China,1593.42,C
+47,QuickDry 600 GT,Dryer,Mexico,1982.93,B
+48,SmartDry Slim X1,Dryer,India,1982.01,A++
+49,ArcticAir Pro V3,Air Conditioner,South Korea,2623.07,B
+50,FreshSpin Smart SE,Washing Machine,China,589.46,C
+51,SpinMaster Plus GT,Washing Machine,South Korea,767.35,D
+52,HotStream X LX,Water Heater,Brazil,2687.36,D
+53,PureShine 600 GT,Dishwasher,Vietnam,2314.82,A++
+54,GlacierVault V3,Refrigerator,South Korea,121.98,C
+55,SilentWash Elite GT,Dishwasher,Vietnam,2257.04,A+
+56,EcoHeat Max X1,Water Heater,India,2814.55,D
+57,FreshDish Slim V2,Dishwasher,India,2001.44,A
+58,TurboWash Elite LX,Washing Machine,Germany,357.71,D
+59,TurboDry Elite LX,Dryer,South Korea,2701.62,D
+60,HotStream X LX,Water Heater,United States,3016.23,A++
+61,SpinMaster Plus LX,Washing Machine,Italy,322.04,A+
+62,SilentWash Elite Pro,Dishwasher,France,1862.02,C
+63,CoolWave Pro V3,Refrigerator,Taiwan,383.52,A+
+64,QuickDry 600 GT,Dryer,Japan,3664.03,B
+65,BreezeCool 3000 LX,Air Conditioner,Vietnam,1784.56,A++
+66,HotStream X SE,Water Heater,Italy,3500.8,C
+67,AirPure Smart X1,Vacuum Cleaner,South Korea,2066.37,A+
+68,EcoAir Slim V2,Air Conditioner,Vietnam,1284.27,A
+69,CycloneDust X LX,Vacuum Cleaner,Taiwan,686.56,A++
+70,DustBuster 3000 Pro,Vacuum Cleaner,Thailand,800.38,B
+71,EcoHeat Max SE,Water Heater,Brazil,2168.77,A+
+72,SilentSuction Ultra LX,Vacuum Cleaner,Sweden,1955.84,A
+73,QuickHeat Smart MK2,Water Heater,Thailand,3538.55,C
+74,HeatFlow 200 V3,Water Heater,United States,4131.12,A+
+75,EcoBlend Max V2,Blender,France,430.08,A
+76,WarmWell Plus V3,Water Heater,Mexico,2655.59,A+
+77,SparkleClean 400 MK2,Dishwasher,Vietnam,1202.03,C
+78,SmartHeat Ultra MK2,Microwave Oven,Brazil,662.98,A
+79,PowerMix Ultra V3,Blender,United States,1163.71,C
+80,JetStream Plus GT,Dishwasher,United States,1682.88,C
+81,CoolStream Elite MK2,Air Conditioner,France,2595.31,D
+82,CoolMist Plus LX,Air Conditioner,Thailand,1896.4,A++
+83,EcoRinse Max SE,Dishwasher,Mexico,1715.87,C
+84,SteamRise 300 Pro,Water Heater,South Korea,2826.48,C
+85,ThermalBake Elite V3,Electric Oven,Brazil,1567.57,D
+86,PowerMix Ultra V3,Blender,Sweden,1282.11,A+
+87,HydroSpark X SE,Dishwasher,China,1376.82,A+
+88,PrecisionBake Smart V3,Electric Oven,Vietnam,1910.83,D
+89,CrushWave 500 MK2,Blender,South Korea,893.25,A+
+90,CoolWave Pro MK2,Refrigerator,Sweden,165.65,D
+91,SpinDry 700 V2,Dryer,Vietnam,3583.7,A++
+92,ThermalBake Elite Pro,Electric Oven,India,2335.16,C
+93,SteamRise 300 MK2,Water Heater,India,3991.71,B
+94,PolarWind Smart Pro,Air Conditioner,South Korea,1499.82,D
+95,QuickDry Smart Pro,Dishwasher,United States,1952.1,B
+96,SilentDrum X SE,Washing Machine,Italy,435.86,C
+97,TurboWash Elite X1,Washing Machine,Taiwan,415.63,A+
+98,QuickChef Pro MK2,Microwave Oven,India,966.84,B
+99,DustBuster 3000 SE,Vacuum Cleaner,France,1899.2,C
+100,CrystalCool Smart MK2,Refrigerator,Italy,243.09,A
+101,PowerClean Plus SE,Vacuum Cleaner,United States,1278.81,B
+102,BakeKing 450 MK2,Electric Oven,Brazil,1672.26,B
+103,PolarWind Smart X1,Air Conditioner,India,3447.95,A++
+104,AirPure Smart V2,Vacuum Cleaner,France,551.11,A+
+105,ThermalBake Elite V2,Electric Oven,Italy,1520.31,A+
+106,GoldenCrust Ultra GT,Electric Oven,France,2522.46,A
+107,EcoVac Max V3,Vacuum Cleaner,Taiwan,1246.55,C
+108,PolarChill X SE,Refrigerator,Sweden,295.04,D
+109,FrostGuard 360 SE,Refrigerator,China,159.81,C
+110,CoolStream Elite X1,Air Conditioner,Germany,2078.61,C
+111,MegaWave 900 LX,Microwave Oven,Japan,1290.21,C
+112,SmoothiePro X X1,Blender,Germany,1457.66,C
+113,FreshSeal Ultra MK2,Refrigerator,Taiwan,219.0,A+
+114,FreshSpin Smart SE,Washing Machine,Sweden,350.95,A
+115,SmoothiePro X V2,Blender,France,716.64,D
+116,AquaHeat Pro GT,Water Heater,France,1537.96,B
+117,SpinMaster Plus GT,Washing Machine,Thailand,617.79,B
+118,EcoAir Slim X1,Air Conditioner,Brazil,2781.25,A
+119,QuickBlend Slim Pro,Blender,Thailand,857.85,D
+120,EcoBlend Max GT,Blender,Thailand,1322.06,A++
+121,PureShine 600 SE,Dishwasher,Mexico,2100.57,C
+122,SilentSuction Ultra V2,Vacuum Cleaner,Italy,1289.75,A+
+123,CrispWave X GT,Electric Oven,Italy,2595.66,A
+124,EcoBlend Max V2,Blender,South Korea,919.95,A++
+125,RapidCook Plus Pro,Microwave Oven,South Korea,1099.66,D
+126,MegaBake 800 Pro,Electric Oven,Germany,2585.87,A
+127,RapidCook Plus SE,Microwave Oven,Mexico,875.59,A
+128,ConvectoHeat Slim GT,Electric Oven,Taiwan,1851.01,C
+129,BoilMaster Ultra Pro,Water Heater,United States,2312.75,A+
+130,EcoRinse 600 GT,Washing Machine,India,359.78,D
+131,CoolStream Elite SE,Air Conditioner,United States,2794.23,D
+132,QuickBlend Slim LX,Blender,Thailand,1476.61,A+
+133,HydroSpark X GT,Dishwasher,China,1415.33,D
+134,TurboDry Elite LX,Dryer,China,1945.65,C
+135,SilentWash Elite Pro,Dishwasher,China,1323.11,C
+136,PureShine 600 Pro,Dishwasher,Japan,1728.56,A++
+137,PureShine 600 V3,Dishwasher,France,2186.54,B
+138,FreshSpin Smart V2,Washing Machine,Sweden,375.86,C
+139,AquaJet Pro SE,Dishwasher,Sweden,1342.14,B
+140,PureMix Smart SE,Blender,France,1230.83,B
+141,EcoBake Max MK2,Electric Oven,Mexico,1610.76,A++
+142,SmoothiePro X SE,Blender,United States,1050.62,D
+143,TurboWash Elite SE,Washing Machine,Germany,386.91,A+
+144,ChillStream Max Pro,Refrigerator,Turkey,306.81,A
+145,IceMaster 500 LX,Refrigerator,Taiwan,312.09,B
+146,EcoRinse 600 LX,Washing Machine,Brazil,693.91,C
+147,RapidCook Plus V3,Microwave Oven,Brazil,1090.11,A+
+148,SilentWash Elite V3,Dishwasher,Sweden,1271.57,A
+149,PureMix Smart LX,Blender,Turkey,826.98,D
+150,JetStream Plus LX,Dishwasher,Turkey,1800.57,B
+151,FreshSpin Smart V2,Washing Machine,Taiwan,744.71,A
+152,EcoBlend Max V2,Blender,Brazil,409.59,C
+153,BlendMax 1000 LX,Blender,Sweden,991.5,A+
+154,ConvectoHeat Slim Pro,Electric Oven,Japan,2832.15,C
+155,SmartVac 500 V3,Vacuum Cleaner,France,1246.02,A
+156,AquaHeat Pro X1,Water Heater,Taiwan,2489.41,B
+157,JetStream Plus V2,Dishwasher,Italy,1745.79,A
+158,AquaHeat Pro MK2,Water Heater,Thailand,4094.73,A++
+159,SpinDry 700 MK2,Dryer,India,1973.45,A
+160,IceCrush 800 Pro,Blender,South Korea,1211.99,A
+161,TurboDry Elite LX,Dryer,Taiwan,3201.97,B
+162,AquaSpin 800 SE,Washing Machine,United States,654.89,C
+163,EcoFrost Slim MK2,Refrigerator,Thailand,127.96,A++
+164,HeatChef Pro X1,Electric Oven,Taiwan,1996.75,A
+165,EcoDry Max MK2,Dryer,Turkey,4471.12,A+
+166,ConvectoHeat Slim X1,Electric Oven,Vietnam,1767.17,C
+167,TurboDry Elite V3,Dryer,Sweden,2683.99,B
+168,QuickHeat Smart LX,Water Heater,United States,3961.65,D
+169,FreshDish Slim Pro,Dishwasher,Turkey,2238.31,C
+170,GoldenCrust Ultra GT,Electric Oven,India,2103.83,B
+171,GoldenCrust Ultra SE,Electric Oven,South Korea,2961.55,C
+172,CycloneDust X MK2,Vacuum Cleaner,Taiwan,478.57,B
+173,PowerClean Plus X1,Vacuum Cleaner,China,1291.59,A+
+174,RapidAir Smart GT,Dryer,Thailand,4583.04,B
+175,QuickCycle 900 Pro,Washing Machine,Japan,307.67,B
+176,ArcticAir Pro Pro,Air Conditioner,United States,2910.12,A
+177,SmartBlend Plus V3,Blender,Thailand,1322.12,D
+178,WarmBreeze Plus GT,Dryer,Vietnam,3805.76,B
+179,QuickDry 600 V3,Dryer,Brazil,2551.26,A
+180,QuickChef Pro MK2,Microwave Oven,Sweden,1480.5,D
+181,PureWash Ultra X1,Washing Machine,Vietnam,647.0,A++
+182,PolarChill X V2,Refrigerator,Italy,188.01,B
+183,CoolStream Elite MK2,Air Conditioner,Sweden,2328.01,A+
+184,ChillZone X V3,Air Conditioner,France,2445.63,C
+185,MegaWave 900 X1,Microwave Oven,Brazil,808.97,A
+186,EcoBake Max V2,Electric Oven,Turkey,2797.82,A
+187,TurboDry Elite V3,Dryer,Italy,3213.54,C
+188,JetStream Plus LX,Dishwasher,United States,1748.2,A+
+189,SmartVac 500 V3,Vacuum Cleaner,Mexico,826.97,A
+190,EcoBlend Max LX,Blender,Thailand,326.33,D
+191,EcoVac Max V2,Vacuum Cleaner,Brazil,1418.67,D
+192,CrystalCool Smart Pro,Refrigerator,Vietnam,349.85,A
+193,PowerHeat Smart GT,Microwave Oven,South Korea,797.1,C
+194,SilentWash Elite V3,Dishwasher,Brazil,2284.08,A++
+195,PureShine 600 V2,Dishwasher,Taiwan,1895.49,A+
+196,SilentDrum X GT,Washing Machine,Japan,673.74,A+
+197,TempGuard 500 GT,Air Conditioner,Vietnam,2233.3,A
+198,FrostWind Max Pro,Air Conditioner,United States,3411.94,D
+199,AquaHeat Pro Pro,Water Heater,Japan,4388.68,A+
+200,DeepClean Slim GT,Vacuum Cleaner,France,562.55,A++
+201,QuickDry Smart V3,Dishwasher,Brazil,1745.74,D
+202,FreshDish Slim MK2,Dishwasher,Italy,2186.9,A++
+203,MegaWave 900 V2,Microwave Oven,India,1157.59,A
+204,CrushWave 500 V3,Blender,Turkey,1062.48,D
+205,JetStream Plus V3,Dishwasher,China,1367.73,A
+206,HeatChef Pro V3,Electric Oven,India,1469.6,A+
+207,SmartVac 500 GT,Vacuum Cleaner,Taiwan,1606.88,D
+208,WarmBreeze Plus X1,Dryer,Brazil,4633.32,A++
+209,PrecisionBake Smart MK2,Electric Oven,United States,2878.11,A++
+210,HotStream X Pro,Water Heater,South Korea,2834.09,A
+211,HydroClean Max GT,Washing Machine,United States,330.28,A+
+212,PureWash Ultra V3,Washing Machine,Brazil,631.38,D
+213,BlendMax 1000 V2,Blender,South Korea,1244.15,A+
+214,CrushWave 500 V3,Blender,India,1295.78,A+
+215,CrushWave 500 SE,Blender,Japan,694.27,C
+216,FreshSeal Ultra X1,Refrigerator,India,396.26,A
+217,ArcticAir Pro V2,Air Conditioner,Italy,1155.87,A+
+218,PowerMix Ultra V2,Blender,China,509.1,A+
+219,DeepClean Slim V3,Vacuum Cleaner,Turkey,1742.2,B
+220,QuickHeat Smart V3,Water Heater,South Korea,2856.02,C
+221,EcoFrost Slim LX,Refrigerator,China,237.41,A++
+222,SmartOven Plus MK2,Electric Oven,Turkey,2372.19,D
+223,HeatChef Pro V3,Electric Oven,Japan,1644.22,A++
+224,FrostWind Max GT,Air Conditioner,Mexico,1828.44,C
+225,PureShine 600 MK2,Dishwasher,Taiwan,1319.01,A++
+226,AirFlow X MK2,Dryer,South Korea,3244.98,B
+227,SteamRise 300 MK2,Water Heater,Germany,2747.97,A
+228,SilentSuction Ultra LX,Vacuum Cleaner,Japan,1073.74,D
+229,HeatChef Pro V3,Electric Oven,Germany,2663.54,B
+230,HydroClean Max X1,Washing Machine,Mexico,578.19,C
+231,SilentDry Ultra V3,Dryer,Thailand,3114.59,D
+232,DustBuster 3000 LX,Vacuum Cleaner,Italy,1480.74,A++
+233,QuickBlend Slim SE,Blender,Turkey,485.68,A+
+234,HydroClean Max GT,Washing Machine,United States,357.44,C
+235,RapidCook Plus V2,Microwave Oven,Brazil,1148.1,D
+236,SparkleClean 400 X1,Dishwasher,Sweden,1527.92,A
+237,BoilMaster Ultra V2,Water Heater,Japan,2044.22,C
+238,CleanSweep Pro X1,Vacuum Cleaner,China,1733.74,A++
+239,AirFlow X MK2,Dryer,Italy,3143.46,A+
+240,EcoHeat Max GT,Water Heater,Mexico,3830.51,C
+241,AquaSpin 800 X1,Washing Machine,Mexico,378.7,A++
+242,SilentDrum X Pro,Washing Machine,Turkey,630.97,C
+243,SmartOven Plus LX,Electric Oven,India,1431.14,A++
+244,WarmWell Plus V3,Water Heater,Brazil,2349.74,C
+245,ConvectoHeat Slim LX,Electric Oven,France,1090.83,C
+246,FrostGuard 360 SE,Refrigerator,South Korea,190.43,A+
+247,EcoRinse Max GT,Dishwasher,Turkey,1343.98,D
+248,TurboVac Elite X1,Vacuum Cleaner,Taiwan,1084.37,A+
+249,SmartDry Slim GT,Dryer,Thailand,2030.64,D
+250,ChillStream Max V2,Refrigerator,Germany,237.93,A
+251,SmartBlend Plus MK2,Blender,France,1151.4,A
+252,SpinMaster Plus V2,Washing Machine,Japan,783.1,C
+253,GoldenCrust Ultra V3,Electric Oven,Germany,1873.42,A+
+254,AirPure Smart MK2,Vacuum Cleaner,France,1343.13,A
+255,HotStream X GT,Water Heater,Germany,3837.35,C
+256,QuickCycle 900 SE,Washing Machine,Italy,752.96,A
+257,CoolStream Elite V3,Air Conditioner,South Korea,1195.4,A+
+258,TurboPulse Elite V3,Blender,Sweden,512.58,D
+259,MegaBake 800 Pro,Electric Oven,Vietnam,2362.27,C
+260,PowerMix Ultra GT,Blender,Germany,481.15,B
+261,EcoBake Max LX,Electric Oven,Italy,2182.84,C
+262,SilentDrum X Pro,Washing Machine,China,525.96,A
+263,AquaJet Pro V3,Dishwasher,India,1938.01,B
+264,PrecisionBake Smart V2,Electric Oven,Sweden,1899.47,C
+265,SmartHeat Ultra Pro,Microwave Oven,China,1051.23,B
+266,HydroClean Max V3,Washing Machine,Japan,552.27,A++
+267,MegaWave 900 Pro,Microwave Oven,Mexico,1071.66,A+
+268,BoilMaster Ultra LX,Water Heater,Sweden,2662.25,A
+269,BlendMax 1000 GT,Blender,Germany,379.09,C
+270,EcoVac Max LX,Vacuum Cleaner,Brazil,1702.72,C
+271,IcyBreeze Ultra V3,Air Conditioner,Japan,2373.4,A
+272,JetStream Plus X1,Dishwasher,Germany,1914.05,A
+273,WarmBreeze Plus GT,Dryer,Brazil,4402.19,D
+274,HeatSpin Pro MK2,Dryer,China,3427.16,A
+275,SilentWash Elite SE,Dishwasher,Sweden,1610.08,B
+276,WarmPulse X X1,Microwave Oven,United States,739.45,A++
+277,SmartDry Slim V2,Dryer,Vietnam,3918.17,C
+278,CoolMist Plus MK2,Air Conditioner,Japan,1216.48,D
+279,TurboPulse Elite Pro,Blender,Italy,352.43,D
+280,MegaWave 900 LX,Microwave Oven,Sweden,1277.15,B
+281,ChefMate Slim SE,Microwave Oven,Sweden,878.52,B
+282,SmartHeat Ultra Pro,Microwave Oven,United States,1015.51,B
+283,SmartDry Slim MK2,Dryer,Thailand,4892.06,A+
+284,TurboPulse Elite LX,Blender,Turkey,362.62,A
+285,HeatSpin Pro V3,Dryer,Sweden,2712.2,A+
+286,PureShine 600 X1,Dishwasher,Germany,2197.26,A+
+287,GoldenCrust Ultra V2,Electric Oven,France,1829.79,C
+288,HotStream X MK2,Water Heater,Italy,4483.58,A+
+289,PolarChill X V3,Refrigerator,Brazil,351.75,A
+290,ChillZone X V2,Air Conditioner,Thailand,1574.57,B
+291,PolarWind Smart Pro,Air Conditioner,Vietnam,2461.44,A++
+292,FreshSeal Ultra SE,Refrigerator,India,350.49,D
+293,QuickBlend Slim MK2,Blender,United States,433.42,A+
+294,AquaJet Pro V2,Dishwasher,Brazil,1486.13,C
+295,HeatChef Pro V3,Electric Oven,Turkey,2673.38,C
+296,QuickDry 600 SE,Dryer,United States,4099.34,B
+297,CrystalCool Smart GT,Refrigerator,France,172.17,A+
+298,QuickCycle 900 GT,Washing Machine,India,333.84,C
+299,SmartDry Slim V2,Dryer,Turkey,3049.45,A++
+300,SilentSuction Ultra LX,Vacuum Cleaner,Italy,1745.17,A++
+301,HotStream X V3,Water Heater,Taiwan,3814.5,A
+302,BreezeCool 3000 GT,Air Conditioner,Thailand,2274.24,D
+303,PolarWind Smart Pro,Air Conditioner,Sweden,2505.69,A+
+304,PureWash Ultra V2,Washing Machine,China,446.72,A+
+305,PolarChill X LX,Refrigerator,Thailand,254.62,C
+306,EcoBake Max V2,Electric Oven,South Korea,2506.58,A
+307,HeatFlow 200 GT,Water Heater,Sweden,2319.65,A
+308,PowerClean Plus Pro,Vacuum Cleaner,France,2010.35,A
+309,PolarWind Smart Pro,Air Conditioner,Sweden,1791.84,C
+310,AquaJet Pro MK2,Dishwasher,Mexico,1294.71,A+
+311,EcoDry Max GT,Dryer,Italy,2128.31,D
+312,EcoRinse Max Pro,Dishwasher,France,1923.15,A+
+313,GoldenCrust Ultra Pro,Electric Oven,Thailand,1084.71,A
+314,SmartBlend Plus LX,Blender,Sweden,1067.36,A++
+315,SpinMaster Plus GT,Washing Machine,Taiwan,556.54,D
+316,BreezeCool 3000 X1,Air Conditioner,Brazil,3091.41,B
+317,ArcticKeep Elite V3,Refrigerator,Brazil,170.8,A
+318,WarmWell Plus V2,Water Heater,Brazil,3315.28,B
+319,BoilMaster Ultra Pro,Water Heater,Mexico,3789.25,A+
+320,SilentDry Ultra MK2,Dryer,United States,2806.03,A+
+321,AquaSpin 800 X1,Washing Machine,France,549.52,C
+322,SilentDrum X LX,Washing Machine,South Korea,652.02,C
+323,PureShine 600 SE,Dishwasher,Thailand,1347.16,A++
+324,ThermalBake Elite Pro,Electric Oven,Sweden,2994.52,D
+325,BoilMaster Ultra V3,Water Heater,United States,3149.99,A
+326,ChillZone X GT,Air Conditioner,Germany,2173.64,A+
+327,CoolStream Elite Pro,Air Conditioner,India,870.97,C
+328,SteamRise 300 X1,Water Heater,Germany,3335.85,A++
+329,JetStream Plus Pro,Dishwasher,Sweden,1830.83,B
+330,SmoothiePro X X1,Blender,Brazil,1466.86,A++
+331,MegaBake 800 GT,Electric Oven,Thailand,1256.67,C
+332,TurboPulse Elite X1,Blender,Vietnam,819.14,A++
+333,QuickCycle 900 X1,Washing Machine,Japan,452.06,A
+334,SmartHeat Ultra LX,Microwave Oven,United States,1361.34,A+
+335,EcoDry Max X1,Dryer,Mexico,3800.07,C
+336,QuickCycle 900 X1,Washing Machine,Mexico,595.9,A+
+337,CoolMist Plus GT,Air Conditioner,Mexico,3074.83,A++
+338,CoolWave Pro V2,Refrigerator,Sweden,384.56,C
+339,HydroSpark X MK2,Dishwasher,China,1941.73,B
+340,EcoDry Max LX,Dryer,Sweden,3345.42,D
+341,EcoVac Max Pro,Vacuum Cleaner,China,531.35,A+
+342,SmartOven Plus Pro,Electric Oven,Italy,1928.88,C
+343,IcyBreeze Ultra GT,Air Conditioner,Thailand,2782.34,A
+344,TurboVac Elite GT,Vacuum Cleaner,Germany,1326.96,A
+345,MegaWave 900 V3,Microwave Oven,South Korea,840.72,A+
+346,AquaSpin 800 LX,Washing Machine,Thailand,772.69,C
+347,CycloneDust X X1,Vacuum Cleaner,Vietnam,1864.26,C
+348,HotStream X X1,Water Heater,India,2994.8,B
+349,EcoBake Max Pro,Electric Oven,France,1046.35,C
+350,CrispWave X SE,Electric Oven,China,2166.69,A++
+351,PureShine 600 Pro,Dishwasher,China,1542.9,A++
+352,TurboVac Elite LX,Vacuum Cleaner,Sweden,1709.51,B
+353,HeatFlow 200 MK2,Water Heater,India,1653.47,A+
+354,QuickHeat Smart LX,Water Heater,India,1720.6,B
+355,EcoDry Max V3,Dryer,Germany,2211.72,B
+356,BoilMaster Ultra GT,Water Heater,South Korea,3764.9,C
+357,WarmBreeze Plus V2,Dryer,Japan,1944.97,D
+358,SteamRise 300 Pro,Water Heater,Vietnam,1946.82,C
+359,IcyBreeze Ultra GT,Air Conditioner,Mexico,1238.76,D
+360,FreshDish Slim GT,Dishwasher,India,1808.78,C
+361,PrecisionBake Smart LX,Electric Oven,China,1949.79,A
+362,AquaHeat Pro MK2,Water Heater,Sweden,3251.11,D
+363,CrystalCool Smart Pro,Refrigerator,Brazil,179.66,C
+364,CrushWave 500 V2,Blender,Japan,1000.23,C
+365,SmartBlend Plus X1,Blender,South Korea,1285.99,A++
+366,SmoothiePro X SE,Blender,Italy,322.72,B
+367,EcoAir Slim SE,Air Conditioner,Sweden,1908.02,C
+368,BakeKing 450 X1,Electric Oven,India,2037.37,A
+369,ConvectoHeat Slim MK2,Electric Oven,Japan,1627.51,B
+370,SilentDry Ultra GT,Dryer,Thailand,3962.78,D
+371,FreshDish Slim Pro,Dishwasher,South Korea,1430.72,A
+372,EcoDry Max SE,Dryer,United States,4812.75,A
+373,MegaWave 900 GT,Microwave Oven,India,1031.82,D
+374,EcoRinse Max V3,Dishwasher,India,1888.17,B
+375,SilentSuction Ultra X1,Vacuum Cleaner,United States,922.81,D
+376,HydroClean Max Pro,Washing Machine,Taiwan,627.99,B
+377,WarmPulse X LX,Microwave Oven,Taiwan,1439.72,A
+378,ArcticAir Pro SE,Air Conditioner,Brazil,1454.64,C
+379,WarmPulse X V2,Microwave Oven,Italy,690.18,D
+380,HeatChef Pro X1,Electric Oven,India,1010.36,A+
+381,SmartVac 500 Pro,Vacuum Cleaner,Sweden,1570.97,A
+382,EcoHeat Max V2,Water Heater,Germany,4223.81,D
+383,CrushWave 500 V2,Blender,Japan,1395.88,B
+384,BreezeCool 3000 MK2,Air Conditioner,Japan,2927.49,D
+385,SparkleClean 400 V2,Dishwasher,Mexico,1558.07,A++
+386,EcoHeat Max Pro,Water Heater,India,4467.3,C
+387,ThermalBake Elite Pro,Electric Oven,Sweden,1545.67,A++
+388,ThermalWave Elite Pro,Water Heater,Taiwan,3444.86,A+
+389,PolarChill X LX,Refrigerator,Sweden,270.33,A+
+390,CoolMist Plus MK2,Air Conditioner,India,3032.87,A
+391,SpinMaster Plus V3,Washing Machine,Japan,392.39,B
+392,HotStream X V2,Water Heater,South Korea,2282.36,B
+393,CrystalClean Ultra LX,Dishwasher,Mexico,1898.95,A++
+394,CrystalClean Ultra SE,Dishwasher,Germany,1274.55,B
+395,SilentWash Elite MK2,Dishwasher,Vietnam,2023.29,D
+396,AquaJet Pro LX,Dishwasher,South Korea,1641.05,A+
+397,PolarWind Smart X1,Air Conditioner,Mexico,2028.44,A
+398,DeepClean Slim Pro,Vacuum Cleaner,Sweden,1763.23,D
+399,WarmPulse X V3,Microwave Oven,India,1072.96,D
+400,AquaHeat Pro V3,Water Heater,India,1685.27,C
+401,PowerHeat Smart X1,Microwave Oven,Thailand,748.08,C
+402,HeatChef Pro SE,Electric Oven,Turkey,2433.84,A++
+403,SpinDry 700 V2,Dryer,India,3250.98,B
+404,PrecisionBake Smart V2,Electric Oven,Brazil,2117.59,A
+405,ChillStream Max LX,Refrigerator,Taiwan,344.94,A+
+406,SmoothiePro X V2,Blender,Taiwan,808.44,A++
+407,QuickDry 600 V3,Dryer,Turkey,4955.64,A++
+408,JetStream Plus X1,Dishwasher,Sweden,2122.77,D
+409,SilentSuction Ultra MK2,Vacuum Cleaner,Vietnam,1207.37,B
+410,CleanSweep Pro X1,Vacuum Cleaner,Italy,1576.36,A++
+411,TempGuard 500 MK2,Air Conditioner,Taiwan,2227.87,A+
+412,FrostGuard 360 LX,Refrigerator,Taiwan,238.9,C
+413,DeepClean Slim MK2,Vacuum Cleaner,South Korea,1882.05,B
+414,ThermalWave Elite LX,Water Heater,Vietnam,2065.44,D
+415,AquaSpin 800 MK2,Washing Machine,Vietnam,607.46,A++
+416,WarmPulse X V3,Microwave Oven,China,690.81,B
+417,BlendMax 1000 SE,Blender,France,1188.65,B
+418,ChefMate Slim SE,Microwave Oven,Sweden,1278.95,A++
+419,TempGuard 500 LX,Air Conditioner,Vietnam,1432.24,D
+420,PowerMix Ultra GT,Blender,Vietnam,584.28,A+
+421,AirFlow X MK2,Dryer,China,2761.6,C
+422,TurboPulse Elite MK2,Blender,China,967.02,A
+423,DeepClean Slim GT,Vacuum Cleaner,France,1653.36,A+
+424,JetStream Plus X1,Dishwasher,Turkey,2105.3,A+
+425,EcoWarm Max X1,Microwave Oven,Vietnam,1325.2,A++
+426,WarmBreeze Plus MK2,Dryer,Japan,3583.32,B
+427,EcoWarm Max SE,Microwave Oven,Germany,897.24,B
+428,AquaHeat Pro SE,Water Heater,France,1654.61,D
+429,PureMix Smart V2,Blender,South Korea,1348.34,C
+430,AirFlow X Pro,Dryer,Vietnam,2468.45,A
+431,SparkleClean 400 SE,Dishwasher,Taiwan,2324.59,A++
+432,CrispWave X SE,Electric Oven,South Korea,1793.26,C
+433,EcoHeat Max MK2,Water Heater,Brazil,2898.75,A
+434,EcoRinse Max GT,Dishwasher,Turkey,1815.38,B
+435,PureWash Ultra GT,Washing Machine,Italy,757.17,A
+436,DustBuster 3000 SE,Vacuum Cleaner,China,1734.25,A
+437,RapidAir Smart MK2,Dryer,South Korea,2744.62,A
+438,RapidCook Plus SE,Microwave Oven,Brazil,1049.37,D
+439,EcoHeat Max Pro,Water Heater,Brazil,4399.52,D
+440,MegaBake 800 X1,Electric Oven,Italy,2465.54,A+
+441,TempGuard 500 Pro,Air Conditioner,Vietnam,1296.93,C
+442,EcoFrost Slim V2,Refrigerator,Germany,351.72,D
+443,FrostGuard 360 MK2,Refrigerator,Brazil,141.25,A+
+444,TurboWash Elite V2,Washing Machine,Turkey,409.36,A
+445,CrystalCool Smart Pro,Refrigerator,China,297.79,A++
+446,SmartDry Slim MK2,Dryer,India,1837.92,D
+447,QuickDry Smart LX,Dishwasher,Thailand,1220.57,D
+448,TurboVac Elite V3,Vacuum Cleaner,India,2052.49,A+
+449,WarmPulse X LX,Microwave Oven,United States,1333.69,B
+450,HydroClean Max MK2,Washing Machine,South Korea,529.5,D
+451,EcoWarm Max V3,Microwave Oven,Thailand,1188.36,D
+452,CoolWave Pro MK2,Refrigerator,India,213.78,B
+453,FrostGuard 360 X1,Refrigerator,Thailand,124.81,B
+454,SolarTherm Slim V3,Water Heater,Vietnam,4184.37,A++
+455,WarmPulse X Pro,Microwave Oven,Vietnam,843.99,A++
+456,QuickDry Smart V2,Dishwasher,Thailand,1415.23,A
+457,IceMaster 500 X1,Refrigerator,Taiwan,325.68,B
+458,SilentDrum X X1,Washing Machine,Mexico,581.98,B
+459,SilentDry Ultra MK2,Dryer,Japan,4217.95,D
+460,QuickCycle 900 GT,Washing Machine,France,326.85,A+
+461,HydroClean Max MK2,Washing Machine,Italy,784.46,A++
+462,PureShine 600 Pro,Dishwasher,India,1473.77,B
+463,TurboVac Elite MK2,Vacuum Cleaner,Mexico,554.25,A
+464,QuickChef Pro V3,Microwave Oven,France,841.17,D
+465,EcoAir Slim GT,Air Conditioner,Germany,1773.89,A++
+466,PureShine 600 GT,Dishwasher,Germany,2113.62,A+
+467,TurboWash Elite MK2,Washing Machine,India,524.42,C
+468,CleanSweep Pro V2,Vacuum Cleaner,India,561.31,A++
+469,PureMix Smart GT,Blender,China,1336.46,A
+470,PowerClean Plus V3,Vacuum Cleaner,India,1704.72,A+
+471,QuickBlend Slim X1,Blender,Japan,1122.38,A+
+472,EcoRinse Max LX,Dishwasher,Germany,1791.75,A+
+473,EcoVac Max MK2,Vacuum Cleaner,Sweden,939.55,A++
+474,EcoHeat Max SE,Water Heater,Turkey,3662.7,C
+475,CrushWave 500 Pro,Blender,United States,428.37,A++
+476,SilentSuction Ultra MK2,Vacuum Cleaner,Italy,1847.34,B
+477,WarmWell Plus X1,Water Heater,Mexico,2401.31,D
+478,MegaWave 900 GT,Microwave Oven,France,759.87,A
+479,PureShine 600 SE,Dishwasher,United States,1591.06,B
+480,AquaHeat Pro SE,Water Heater,India,3276.68,A+
+481,QuickDry 600 Pro,Dryer,South Korea,4817.52,B
+482,AquaJet Pro MK2,Dishwasher,Japan,2007.57,D
+483,HydroSpark X LX,Dishwasher,Taiwan,1990.4,B
+484,CleanSweep Pro Pro,Vacuum Cleaner,Turkey,2183.26,C
+485,DeepClean Slim MK2,Vacuum Cleaner,Sweden,1378.56,A
+486,RapidAir Smart V3,Dryer,South Korea,2149.98,D
+487,ThermalWave Elite V2,Water Heater,Brazil,3189.66,D
+488,SilentSuction Ultra MK2,Vacuum Cleaner,Germany,590.7,A
+489,ChefMate Slim SE,Microwave Oven,France,1001.2,B
+490,QuickBlend Slim X1,Blender,China,713.96,B
+491,SilentDrum X MK2,Washing Machine,Germany,760.27,A++
+492,IcyBreeze Ultra LX,Air Conditioner,Sweden,1726.28,A+
+493,SpinDry 700 GT,Dryer,Turkey,3323.72,D
+494,GoldenCrust Ultra V3,Electric Oven,Sweden,1600.53,D
+495,AquaSpin 800 GT,Washing Machine,Brazil,623.98,A+
+496,ChefMate Slim X1,Microwave Oven,Italy,1096.72,C
+497,SmartVac 500 SE,Vacuum Cleaner,Brazil,1835.96,A+
+498,EcoAir Slim MK2,Air Conditioner,Mexico,878.82,A+
+499,PrecisionBake Smart MK2,Electric Oven,Taiwan,1777.67,A+
+500,EcoWarm Max V3,Microwave Oven,Sweden,1119.61,C
+501,LG,Microwave Oven,South Korea,1800.00,B
+502,LG,LED Smart TV,United States,200.00,B
+503,LG,LED Smart TV,United States,250.00,B
+504,LG,LED Smart TV,United States,300.00,B
+505,LG,LED Smart TV,United States,350.00,B
+506,EcoAir Slim MK2,Air Conditioner,Mexico,878.82,C
+507,EcoAir Slim MK2,Air Conditioner,Mexico,820.82,C
+508,EcoAir Slim MK2,Air Conditioner,Mexico,2150.82,C
+509,tcl ,LED Smart TV,china,200.00,C
