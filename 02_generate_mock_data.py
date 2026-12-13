@@ -1,10 +1,8 @@
-
 import os
 import random
 from datetime import datetime, timedelta
 
 import pandas as pd
-from faker import Faker
 
 
 SEED = 42
@@ -12,10 +10,6 @@ NUM_PRODUCTS = 500
 NUM_INSPECTIONS = 5000
 NUM_CORRUPTED = 50
 OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-
-fake = Faker()
-Faker.seed(SEED)
-random.seed(SEED)
 
 
 APPLIANCE_CATALOG: dict[str, list[str]] = {
@@ -139,17 +133,17 @@ def generate_inspections(
     n_bad: int = NUM_CORRUPTED,
 ) -> pd.DataFrame:
 
-    valid_product_ids = products_df["ProductID"].tolist()
+    categories = products_df.set_index("ProductID")["Category"].to_dict()
+    valid_product_ids = list(categories)
     start_date = datetime(2022, 1, 1)
     end_date = datetime(2025, 12, 31)
-
 
     n_clean = n - n_bad
     rows: list[dict] = []
 
     for iid in range(1, n_clean + 1):
         pid = random.choice(valid_product_ids)
-        category = products_df.loc[products_df["ProductID"] == pid, "Category"].iloc[0]
+        category = categories[pid]
         lo, hi = WATTAGE_RANGES[category]
         measured = round(random.uniform(lo, hi * 1.15), 2)
 
@@ -163,7 +157,6 @@ def generate_inspections(
                 "Result": random.choice(["Pass", "Fail"]),
             }
         )
-
 
     corruption_types = ["impossible_wattage", "future_date", "missing_result"]
 
@@ -208,9 +201,7 @@ def generate_inspections(
                 }
             )
 
-
     random.shuffle(rows)
-
 
     for idx, row in enumerate(rows, start=1):
         row["InspectionID"] = idx
@@ -219,32 +210,26 @@ def generate_inspections(
 
 
 def main() -> None:
-
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-
-
-    products_df = generate_products()
     products_path = os.path.join(OUTPUT_DIR, "products_tech.csv")
-    products_df.to_csv(products_path, index=False, encoding="utf-8-sig")
-    print(f"✅  {len(products_df):,} products  → {products_path}")
-
-
-    inspections_df = generate_inspections(products_df)
     inspections_path = os.path.join(OUTPUT_DIR, "inspections_raw.csv")
-    inspections_df.to_csv(inspections_path, index=False, encoding="utf-8-sig")
+    if os.path.exists(products_path) or os.path.exists(inspections_path):
+        raise FileExistsError("Sample CSVs already exist. Refusing to overwrite source data.")
 
+    random.seed(SEED)
+    products_df = generate_products()
+    inspections_df = generate_inspections(products_df)
+    products_df.to_csv(products_path, mode="x", index=False, encoding="utf-8-sig")
+    inspections_df.to_csv(inspections_path, mode="x", index=False, encoding="utf-8-sig")
 
-    bad_wattage = (inspections_df["MeasuredWattage"] > 10000).sum()
-    bad_date = inspections_df["InspectionDate"].apply(
-        lambda d: str(d).startswith("2099") if pd.notna(d) else False
-    ).sum()
-    bad_result = inspections_df["Result"].isna().sum()
-
-    print(f"✅  {len(inspections_df):,} inspections  → {inspections_path}")
-    print(f"   ⚠️  Corrupted records injected: {bad_wattage + bad_date + bad_result}")
-    print(f"       • Impossible wattage (>10 000 W) : {bad_wattage}")
-    print(f"       • Future date (2099)              : {bad_date}")
-    print(f"       • Missing Result (NULL)           : {bad_result}")
+    high_wattage = inspections_df["MeasuredWattage"] > 5000
+    future_date = inspections_df["InspectionDate"] > datetime.now().date().isoformat()
+    missing_result = inspections_df["Result"].isna()
+    rejected = high_wattage | future_date | missing_result
+    print(f"[SAMPLES] {len(products_df):,} products, {len(inspections_df):,} inspections")
+    print(f"  Deliberately corrupted rows: {NUM_CORRUPTED}")
+    print(f"  Rows failing validation: {rejected.sum()}")
+    print(f"  Over 5000 W: {high_wattage.sum()}, future: {future_date.sum()}, "
+          f"missing result: {missing_result.sum()}")
 
 
 if __name__ == "__main__":

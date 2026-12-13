@@ -49,7 +49,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE schema_id = SCHEMA_ID('dim') AND n
 BEGIN
     CREATE TABLE dim.DimCity (
         CityID INT IDENTITY (1, 1) NOT NULL PRIMARY KEY,
-        CityName NVARCHAR (100) NOT NULL,
+        CityName NVARCHAR (100) NOT NULL UNIQUE,
         Region NVARCHAR (100) NOT NULL
     );
 END
@@ -74,27 +74,24 @@ GO
 -- 4.  FACT TABLE & LOGS
 -- ==============================================================
 
--- fact.FactInspections
-IF EXISTS (SELECT 1 FROM sys.tables WHERE schema_id = SCHEMA_ID('fact') AND name = 'FactInspections')
+-- Leave legacy columns in place for the separate migration.
+IF OBJECT_ID(N'fact.FactInspections', N'U') IS NULL
 BEGIN
-    DROP TABLE fact.FactInspections;
+    CREATE TABLE fact.FactInspections
+    (
+        InspectionID      INT             NOT NULL  PRIMARY KEY,
+        ProductID         INT             NOT NULL,
+        DateID            INT             NOT NULL,
+        MeasuredWattage   DECIMAL(10, 2)  NOT NULL,
+        CityID            INT             NOT NULL,
+        Result            NVARCHAR(10)    NOT NULL,     -- 'Pass' or 'Fail'
+
+        CONSTRAINT FK_Inspections_Products FOREIGN KEY (ProductID) REFERENCES dim.DimProducts (ProductID),
+        CONSTRAINT FK_Inspections_City FOREIGN KEY (CityID) REFERENCES dim.DimCity (CityID),
+        CONSTRAINT FK_Inspections_Date FOREIGN KEY (DateID) REFERENCES dim.DimDate (DateID),
+        CONSTRAINT CK_Inspections_Result CHECK (Result IN ('Pass', 'Fail'))
+    );
 END
-GO
-
-CREATE TABLE fact.FactInspections
-(
-    InspectionID      INT             NOT NULL  PRIMARY KEY,
-    ProductID         INT             NOT NULL,
-    DateID            INT             NOT NULL,
-    MeasuredWattage   DECIMAL(10, 2)  NOT NULL,
-    CityID            INT             NOT NULL,
-    Result            NVARCHAR(10)    NOT NULL,     -- 'Pass' or 'Fail'
-
-    CONSTRAINT FK_Inspections_Products FOREIGN KEY (ProductID) REFERENCES dim.DimProducts (ProductID),
-    CONSTRAINT FK_Inspections_City FOREIGN KEY (CityID) REFERENCES dim.DimCity (CityID),
-    CONSTRAINT FK_Inspections_Date FOREIGN KEY (DateID) REFERENCES dim.DimDate (DateID),
-    CONSTRAINT CK_Inspections_Result CHECK (Result IN ('Pass', 'Fail'))
-);
 GO
 
 -- fact.Quarantine_Logs
@@ -134,16 +131,18 @@ BEGIN
 END
 GO
 
--- Replace old InspectionDate index with DateID and CityID indexes
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_FactInspections_DateID' AND object_id = OBJECT_ID('fact.FactInspections'))
+-- Legacy installations get these indexes during migration.
+IF COL_LENGTH('fact.FactInspections', 'DateID') IS NOT NULL
+AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_FactInspections_DateID' AND object_id = OBJECT_ID('fact.FactInspections'))
 BEGIN
-    CREATE NONCLUSTERED INDEX IX_FactInspections_DateID ON fact.FactInspections (DateID);
+    EXEC (N'CREATE NONCLUSTERED INDEX IX_FactInspections_DateID ON fact.FactInspections (DateID)');
 END
 GO
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_FactInspections_CityID' AND object_id = OBJECT_ID('fact.FactInspections'))
+IF COL_LENGTH('fact.FactInspections', 'CityID') IS NOT NULL
+AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_FactInspections_CityID' AND object_id = OBJECT_ID('fact.FactInspections'))
 BEGIN
-    CREATE NONCLUSTERED INDEX IX_FactInspections_CityID ON fact.FactInspections (CityID);
+    EXEC (N'CREATE NONCLUSTERED INDEX IX_FactInspections_CityID ON fact.FactInspections (CityID)');
 END
 GO
 
@@ -153,56 +152,41 @@ BEGIN
 END
 GO
 
-PRINT '✅  Master Schema execution completed. All tables safely evaluated.';
+-- Seed the sample dimensions even when the fact table is empty.
+INSERT INTO dim.DimCity (CityName, Region)
+SELECT c.CityName, c.Region
+FROM (VALUES
+    ('Riyadh', 'Central'), ('Buraidah', 'Central'),
+    ('Jeddah', 'Western'), ('Mecca', 'Western'), ('Medina', 'Western'),
+    ('Taif', 'Western'), ('Yanbu', 'Western'),
+    ('Dammam', 'Eastern'), ('Khobar', 'Eastern'), ('Dhahran', 'Eastern'),
+    ('Jubail', 'Eastern'), ('Abha', 'Southern'), ('Najran', 'Southern'),
+    ('Tabuk', 'Northern'), ('Hail', 'Northern'), ('Other', 'Other')
+) AS c(CityName, Region)
+WHERE NOT EXISTS (
+    SELECT 1 FROM dim.DimCity WITH (UPDLOCK, HOLDLOCK) WHERE CityName = c.CityName
+);
 GO
 
--- ==============================================================
--- 6.  POPULATE STATIC DATA (DimCity & DimDate)
--- ==============================================================
-
--- Populate DimCity
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Riyadh') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Riyadh', 'Central');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Buraidah') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Buraidah', 'Central');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Jeddah') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Jeddah', 'Western');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Mecca') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Mecca', 'Western');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Medina') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Medina', 'Western');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Taif') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Taif', 'Western');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Yanbu') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Yanbu', 'Western');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Dammam') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Dammam', 'Eastern');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Khobar') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Khobar', 'Eastern');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Dhahran') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Dhahran', 'Eastern');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Jubail') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Jubail', 'Eastern');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Abha') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Abha', 'Southern');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Najran') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Najran', 'Southern');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Tabuk') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Tabuk', 'Northern');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Hail') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Hail', 'Northern');
-IF NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = 'Other') INSERT INTO dim.DimCity (CityName, Region) VALUES ('Other', 'Other');
-GO
-
--- Populate DimDate (Years 2022 - 2026 to cover all generated data)
-DECLARE @StartDate DATE = '2022-01-01';
-DECLARE @EndDate DATE = '2026-12-31';
+-- Include the current year for automatic inspections. 1900-01-01 was Monday.
+DECLARE @StartDate DATE = '20220101';
+DECLARE @EndDate DATE = DATEFROMPARTS(
+    CASE WHEN YEAR(GETDATE()) > 2026 THEN YEAR(GETDATE()) ELSE 2026 END, 12, 31
+);
 
 WHILE @StartDate <= @EndDate
 BEGIN
-    DECLARE @DateID INT = CAST(FORMAT(@StartDate, 'yyyyMMdd') AS INT);
-    
-    IF NOT EXISTS (SELECT 1 FROM dim.DimDate WHERE DateID = @DateID)
-    BEGIN
-        INSERT INTO dim.DimDate (DateID, FullDate, Year, Quarter, Month, MonthName, IsWeekend)
-        VALUES (
-            @DateID,
-            @StartDate,
-            YEAR(@StartDate),
-            DATEPART(QUARTER, @StartDate),
-            MONTH(@StartDate),
-            DATENAME(MONTH, @StartDate),
-            CASE WHEN DATEPART(WEEKDAY, @StartDate) IN (6, 7) THEN 1 ELSE 0 END -- Assuming Fri/Sat weekend
-        );
-    END
+    DECLARE @DateID INT = CONVERT(INT, CONVERT(CHAR(8), @StartDate, 112));
+    INSERT INTO dim.DimDate (DateID, FullDate, Year, Quarter, Month, MonthName, IsWeekend)
+    SELECT @DateID, @StartDate, YEAR(@StartDate), DATEPART(QUARTER, @StartDate),
+           MONTH(@StartDate), DATENAME(MONTH, @StartDate),
+           CASE WHEN DATEDIFF(DAY, '19000101', @StartDate) % 7 IN (4, 5) THEN 1 ELSE 0 END
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dim.DimDate WITH (UPDLOCK, HOLDLOCK) WHERE DateID = @DateID
+    );
     SET @StartDate = DATEADD(DAY, 1, @StartDate);
 END
 GO
 
-PRINT '✅  Static data populated for DimCity and DimDate.';
+PRINT 'Schema and sample dimensions ready.';
 GO

@@ -1,16 +1,9 @@
+from contextlib import closing
+from importlib import import_module
 
-import os
-import pyodbc
-import pandas as pd
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-
-SQL_SERVER   = r"(localdb)\MeshariServer"
-SQL_DATABASE = "Quality_Compliance_DW"
-SQL_DRIVER   = "ODBC Driver 17 for SQL Server"
-
-BASE_DIR     = os.path.dirname(os.path.abspath(__file__))
-RULES_CSV    = os.path.join(BASE_DIR, "data", "compliance_rules.csv")
+warehouse = import_module("05_rule_engine")
 
 CREATE_TABLE_SQL = """
 IF NOT EXISTS (
@@ -31,90 +24,39 @@ END
 """
 
 
-def get_engine():
-    raw = (
-        f"DRIVER={{{SQL_DRIVER}}};"
-        f"SERVER={SQL_SERVER};"
-        f"DATABASE={SQL_DATABASE};"
-        f"Trusted_Connection=yes;"
-    )
-    return create_engine(
-        "mssql+pyodbc://",
-        creator=lambda: pyodbc.connect(raw),
-        fast_executemany=True,
-    )
-
-
 def main():
-    SEP = "=" * 62
-    print(f"\n{SEP}")
-    print("  [DATA SHIELD]  Compliance Rules Loader")
-    print(SEP)
-
-
-    df = pd.read_csv(RULES_CSV)
-    print(f"\n  [FILE]  Loaded {len(df)} rules from compliance_rules.csv")
-
-
-    engine = get_engine()
-    print(f"  [DB]    Connecting to {SQL_SERVER} ...")
-
+    rules = warehouse.read_rules_csv()
+    rows = list(rules.itertuples(index=True, name=None))
+    print(f"[RULES] Loading {len(rows)} categories into {warehouse.SQL_DATABASE}")
+    engine = warehouse.get_engine()
     with engine.begin() as conn:
         conn.execute(text(CREATE_TABLE_SQL))
-
-
-        cur = conn.connection.cursor()
-        cur.fast_executemany = True
-        rows = [
-            (
-                str(row["Category"]),
-                float(row["RatedWattage_W"]),
-                float(row["Tolerance_pct"]),
-                float(row["LowerBound_W"]),
-                float(row["UpperBound_W"]),
-            )
-            for _, row in df.iterrows()
-        ]
-        cur.executemany(
-            """
-            MERGE dim.ComplianceRules AS target
-            USING (VALUES (?, ?, ?, ?, ?)) AS source
-                  (Category, RatedWattage_W, Tolerance_pct, LowerBound_W, UpperBound_W)
-            ON target.Category = source.Category
-            WHEN MATCHED THEN
-                UPDATE SET
+        with closing(conn.connection.cursor()) as cur:
+            cur.fast_executemany = True
+            cur.executemany(
+                """
+                MERGE dim.ComplianceRules WITH (HOLDLOCK) AS target
+                USING (VALUES (?, ?, ?, ?, ?)) AS source
+                      (Category, RatedWattage_W, Tolerance_pct, LowerBound_W, UpperBound_W)
+                ON target.Category = source.Category
+                WHEN MATCHED THEN UPDATE SET
+                    Category = source.Category,
                     RatedWattage_W = source.RatedWattage_W,
-                    Tolerance_pct  = source.Tolerance_pct,
-                    LowerBound_W   = source.LowerBound_W,
-                    UpperBound_W   = source.UpperBound_W,
-                    UpdatedAt      = GETDATE()
-            WHEN NOT MATCHED THEN
-                INSERT (Category, RatedWattage_W, Tolerance_pct, LowerBound_W, UpperBound_W)
-                VALUES (source.Category, source.RatedWattage_W, source.Tolerance_pct,
-                        source.LowerBound_W, source.UpperBound_W);
-            """,
-            rows,
-        )
+                    Tolerance_pct = source.Tolerance_pct,
+                    LowerBound_W = source.LowerBound_W,
+                    UpperBound_W = source.UpperBound_W,
+                    UpdatedAt = GETDATE()
+                WHEN NOT MATCHED THEN
+                    INSERT (Category, RatedWattage_W, Tolerance_pct, LowerBound_W, UpperBound_W)
+                    VALUES (source.Category, source.RatedWattage_W, source.Tolerance_pct,
+                            source.LowerBound_W, source.UpperBound_W);
+                """,
+                rows,
+            )
+        count = conn.execute(text("SELECT COUNT(*) FROM dim.ComplianceRules")).scalar()
 
-        count = conn.execute(
-            text("SELECT COUNT(*) FROM dim.ComplianceRules")
-        ).scalar()
-
-    print(f"  [OK]    {count} rules loaded into dim.ComplianceRules\n")
-
-
-    print(f"  {'#':<4} {'Category':<22} {'Rated (W)':>10} {'Tol%':>6} {'Min (W)':>9} {'Max (W)':>9}")
-    print(f"  {'-'*64}")
-    for i, r in df.reset_index().iterrows():
-        print(f"  {i+1:<4} {r['Category']:<22} "
-              f"{r['RatedWattage_W']:>10.1f} "
-              f"{r['Tolerance_pct']:>5.0f}% "
-              f"{r['LowerBound_W']:>9.1f} "
-              f"{r['UpperBound_W']:>9.1f}")
-
-    print(f"\n{SEP}")
-    print("  Compliance rules loaded successfully. Ready for Rule Engine.")
-    print(f"{SEP}\n")
+    print(f"[SUCCESS] {len(rows)} rules upserted, {count} total in dim.ComplianceRules.")
+    print(rules.to_string())
 
 
 if __name__ == "__main__":

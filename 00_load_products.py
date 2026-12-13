@@ -1,117 +1,63 @@
+from contextlib import closing
+from importlib import import_module
 
-import os
-import sys
-
-import pandas as pd
 import pyodbc
-from colorama import Fore, Style, init as colorama_init
+from colorama import Fore, init as colorama_init
 
-
-SQL_SERVER   = r"(localdb)\MeshariServer"
-SQL_DATABASE = "Quality_Compliance_DW"
-SQL_DRIVER   = "ODBC Driver 17 for SQL Server"
-
-
-BASE_DIR     = os.path.dirname(os.path.abspath(__file__))
-PRODUCTS_CSV = os.path.join(BASE_DIR, "data", "products_tech.csv")
-
-colorama_init(autoreset=True)
+warehouse = import_module("05_rule_engine")
 
 
 def get_connection():
-    return pyodbc.connect(
-        f"DRIVER={{{SQL_DRIVER}}};"
-        f"SERVER={SQL_SERVER};"
-        f"DATABASE={SQL_DATABASE};"
-        f"Trusted_Connection=yes;"
-    )
+    return pyodbc.connect(warehouse.CONNECTION_STRING)
 
 
 def main():
-    print()
-    print(f"{Fore.CYAN}{'=' * 60}")
-    print(f"  [PRODUCTS LOADER]    dim.DimProducts")
-    print(f"{'=' * 60}{Style.RESET_ALL}")
-    print()
-
-
-    if not os.path.isfile(PRODUCTS_CSV):
-        print(f"{Fore.RED}  File not found: {PRODUCTS_CSV}{Style.RESET_ALL}")
-        sys.exit(1)
-
-    df = pd.read_csv(PRODUCTS_CSV)
-    df.columns = df.columns.str.strip()
-
-    df = df.map(lambda x: x.strip() if isinstance(x, str) else x)
-    total = len(df)
-    print(f"  [FILE]  Loaded {Fore.YELLOW}{total:,}{Style.RESET_ALL} products from products_tech.csv")
-
-
-    print(f"  [DB_CONN]  Connecting to {Fore.CYAN}{SQL_SERVER}{Style.RESET_ALL} ...")
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.fast_executemany = True
-
+    colorama_init(autoreset=True)
+    products = warehouse.read_products()
     rows = [
-        (
-            int(row["ProductID"]),
-            str(row["ProductName"]),
-            str(row["Category"]),
-            str(row["OriginCountry"]),
-            float(row["RatedWattage"]),
-            str(row["EnergyClass"]),
-        )
-        for _, row in df.iterrows()
+        (int(pid), name, category, origin, float(watts), energy)
+        for pid, name, category, origin, watts, energy in products.itertuples(index=False, name=None)
     ]
-
-
-    cursor.execute("""
-        CREATE TABLE #TempProducts (
-            ProductID INT,
-            ProductName NVARCHAR(200),
-            Category NVARCHAR(100),
-            OriginCountry NVARCHAR(100),
-            RatedWattage DECIMAL(10, 2),
-            EnergyClass NVARCHAR(10)
+    print(f"[PRODUCTS] Loading {len(rows):,} products into {warehouse.SQL_DATABASE}")
+    with closing(get_connection()) as conn, conn, closing(conn.cursor()) as cursor:
+        cursor.execute("""
+            CREATE TABLE #TempProducts (
+                ProductID INT NOT NULL PRIMARY KEY,
+                ProductName NVARCHAR(200) NOT NULL,
+                Category NVARCHAR(100) NOT NULL,
+                OriginCountry NVARCHAR(100) NOT NULL,
+                RatedWattage DECIMAL(10, 2) NOT NULL,
+                EnergyClass NVARCHAR(10) NOT NULL
+            )
+        """)
+        # Local temp tables are not visible to all ODBC parameter metadata queries.
+        cursor.setinputsizes([
+            (pyodbc.SQL_INTEGER, 0, 0), (pyodbc.SQL_WVARCHAR, 200, 0),
+            (pyodbc.SQL_WVARCHAR, 100, 0), (pyodbc.SQL_WVARCHAR, 100, 0),
+            (pyodbc.SQL_DOUBLE, 0, 0), (pyodbc.SQL_WVARCHAR, 10, 0),
+        ])
+        cursor.fast_executemany = True
+        cursor.executemany(
+            "INSERT INTO #TempProducts "
+            "(ProductID, ProductName, Category, OriginCountry, RatedWattage, EnergyClass) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            rows,
         )
-    """)
-
-
-    cursor.executemany(
-        "INSERT INTO #TempProducts "
-        "(ProductID, ProductName, Category, OriginCountry, RatedWattage, EnergyClass) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        rows,
-    )
-
-
-    cursor.execute("""
-        MERGE INTO dim.DimProducts AS Target
-        USING #TempProducts AS Source
-        ON Target.ProductID = Source.ProductID
-        WHEN MATCHED THEN
-            UPDATE SET
-                Target.ProductName = Source.ProductName,
-                Target.Category = Source.Category,
-                Target.OriginCountry = Source.OriginCountry,
-                Target.RatedWattage = Source.RatedWattage,
-                Target.EnergyClass = Source.EnergyClass
-        WHEN NOT MATCHED BY TARGET THEN
-            INSERT (ProductID, ProductName, Category, OriginCountry, RatedWattage, EnergyClass)
-            VALUES (Source.ProductID, Source.ProductName, Source.Category, Source.OriginCountry, Source.RatedWattage, Source.EnergyClass);
-    """)
-    conn.commit()
-    cursor.close()
-    conn.close()
-
-
-    print()
-    print(f"{Fore.CYAN}{'' * 60}{Style.RESET_ALL}")
-    print(f"  [SUCCESS]  {total:,} products loaded into dim.DimProducts{Style.RESET_ALL}")
-    print(f"{Fore.CYAN}{'' * 60}{Style.RESET_ALL}")
-    print()
-    print(f"  {Fore.GREEN}{Style.BRIGHT}  You can now run 03_data_shield_etl.py{Style.RESET_ALL}")
-    print()
+        cursor.execute("""
+            MERGE dim.DimProducts WITH (HOLDLOCK) AS target
+            USING #TempProducts AS source ON target.ProductID = source.ProductID
+            WHEN MATCHED THEN UPDATE SET
+                ProductName = source.ProductName,
+                Category = source.Category,
+                OriginCountry = source.OriginCountry,
+                RatedWattage = source.RatedWattage,
+                EnergyClass = source.EnergyClass
+            WHEN NOT MATCHED THEN
+                INSERT (ProductID, ProductName, Category, OriginCountry, RatedWattage, EnergyClass)
+                VALUES (source.ProductID, source.ProductName, source.Category,
+                        source.OriginCountry, source.RatedWattage, source.EnergyClass);
+        """)
+    print(f"{Fore.GREEN}[SUCCESS] {len(rows):,} products loaded into dim.DimProducts.")
 
 
 if __name__ == "__main__":

@@ -1,284 +1,136 @@
-/*=============================================================
-Quality & Compliance Data Warehouse  —  Schema Upgrade Script
-Target : SQL Server 2019+
-Purpose: 
-1. Create new Dimension Tables (DimCity, DimDate, Quarantine_Alerts)
-2. Safely migrate existing FactInspections data (City -> CityID, InspectionDate -> DateID)
-3. Drop old string/date columns to enforce Star Schema
-=============================================================*/
-
+-- SQL Server 2019+. Only migrate the legacy City / InspectionDate layout.
 USE Quality_Compliance_DW;
 GO
 
--- ============================================================
--- 1.  CREATE NEW DIMENSION TABLES
--- ============================================================
+SET XACT_ABORT ON;
 
--- DimCity
-IF NOT EXISTS (
-    SELECT *
-    FROM sys.tables
-    WHERE
-        SCHEMA_NAME (schema_id) = 'dim'
-        AND name = 'DimCity'
-) BEGIN
-CREATE TABLE dim.DimCity (
-    CityID INT IDENTITY (1, 1) NOT NULL PRIMARY KEY,
-    CityName NVARCHAR (100) NOT NULL,
-    Region NVARCHAR (100) NOT NULL
-);
+IF DB_NAME() <> N'Quality_Compliance_DW'
+    THROW 50000, 'Wrong database. Migration cancelled.', 1;
 
-END
-GO
+IF OBJECT_ID(N'fact.FactInspections', N'U') IS NULL
+    THROW 50001, 'Run 01_setup_schema.sql first.', 1;
 
--- DimDate
-IF NOT EXISTS (
-    SELECT *
-    FROM sys.tables
-    WHERE
-        SCHEMA_NAME (schema_id) = 'dim'
-        AND name = 'DimDate'
-) BEGIN
-CREATE TABLE dim.DimDate (
-    DateID INT NOT NULL PRIMARY KEY, -- Format: YYYYMMDD
-    FullDate DATE NOT NULL,
-    Year INT NOT NULL,
-    Quarter INT NOT NULL,
-    Month INT NOT NULL,
-    MonthName NVARCHAR (20) NOT NULL,
-    IsWeekend BIT NOT NULL
-);
+IF COL_LENGTH('fact.FactInspections', 'City') IS NULL
+   AND COL_LENGTH('fact.FactInspections', 'InspectionDate') IS NULL
+   AND COL_LENGTH('fact.FactInspections', 'CityID') IS NOT NULL
+   AND COL_LENGTH('fact.FactInspections', 'DateID') IS NOT NULL
+BEGIN
+    PRINT 'FactInspections already uses dimension keys. No migration needed.';
+    RETURN;
+END;
 
-END
-GO
+IF COL_LENGTH('fact.FactInspections', 'City') IS NULL
+   OR COL_LENGTH('fact.FactInspections', 'InspectionDate') IS NULL
+    THROW 50002, 'Incomplete legacy schema. Check City and InspectionDate before migration.', 1;
 
--- Quarantine_Alerts
-IF NOT EXISTS (
-    SELECT *
-    FROM sys.tables
-    WHERE
-        SCHEMA_NAME (schema_id) = 'fact'
-        AND name = 'Quarantine_Alerts'
-) BEGIN
-CREATE TABLE fact.Quarantine_Alerts (
-    AlertID INT IDENTITY (1, 1) NOT NULL PRIMARY KEY,
-    AlertDate DATETIME2 NOT NULL DEFAULT GETDATE (),
-    FailedRecords INT NOT NULL,
-    TotalRecords INT NOT NULL,
-    QuarantineRate DECIMAL(5, 2) NOT NULL, -- e.g. 5.43 for 5.43%
-    AlertMessage NVARCHAR (500) NOT NULL
-);
+BEGIN TRY
+    BEGIN TRANSACTION;
 
-END
-GO
+    IF OBJECT_ID(N'dim.DimCity', N'U') IS NULL
+        CREATE TABLE dim.DimCity (
+            CityID INT IDENTITY(1, 1) NOT NULL PRIMARY KEY,
+            CityName NVARCHAR(100) NOT NULL UNIQUE,
+            Region NVARCHAR(100) NOT NULL
+        );
 
--- ============================================================
--- 2.  POPULATE DIMENSION TABLES FROM EXISTING FACTS
--- ============================================================
+    IF OBJECT_ID(N'dim.DimDate', N'U') IS NULL
+        CREATE TABLE dim.DimDate (
+            DateID INT NOT NULL PRIMARY KEY,
+            FullDate DATE NOT NULL,
+            Year INT NOT NULL,
+            Quarter INT NOT NULL,
+            Month INT NOT NULL,
+            MonthName NVARCHAR(20) NOT NULL,
+            IsWeekend BIT NOT NULL
+        );
 
--- Populate DimCity (Extract unique cities from FactInspections)
--- Determine region loosely based on Saudi major cities
-INSERT INTO
-    dim.DimCity (CityName, Region)
-SELECT DISTINCT
-    City,
-    CASE
-        WHEN City IN ('Riyadh', 'Buraidah') THEN 'Central'
-        WHEN City IN (
-            'Jeddah',
-            'Mecca',
-            'Medina',
-            'Taif',
-            'Yanbu'
-        ) THEN 'Western'
-        WHEN City IN (
-            'Dammam',
-            'Khobar',
-            'Dhahran',
-            'Jubail'
-        ) THEN 'Eastern'
-        WHEN City IN ('Abha', 'Najran') THEN 'Southern'
-        WHEN City IN ('Tabuk', 'Hail') THEN 'Northern'
-        ELSE 'Other'
-    END
-FROM fact.FactInspections
-WHERE
-    City NOT IN(
-        SELECT CityName
-        FROM dim.DimCity
-    );
-GO
+    IF OBJECT_ID(N'fact.Quarantine_Alerts', N'U') IS NULL
+        CREATE TABLE fact.Quarantine_Alerts (
+            AlertID INT IDENTITY(1, 1) NOT NULL PRIMARY KEY,
+            AlertDate DATETIME2 NOT NULL DEFAULT GETDATE(),
+            FailedRecords INT NOT NULL,
+            TotalRecords INT NOT NULL,
+            QuarantineRate DECIMAL(5, 2) NOT NULL,
+            AlertMessage NVARCHAR(500) NOT NULL
+        );
 
--- Populate DimDate (Extract unique dates from FactInspections)
-INSERT INTO
-    dim.DimDate (
-        DateID,
-        FullDate,
-        Year,
-        Quarter,
-        Month,
-        MonthName,
-        IsWeekend
-    )
-SELECT DISTINCT
-    CAST(
-        FORMAT(InspectionDate, 'yyyyMMdd') AS INT
-    ) AS DateID,
-    InspectionDate,
-    YEAR(InspectionDate),
-    DATEPART (qq, InspectionDate),
-    MONTH(InspectionDate),
-    DATENAME (month, InspectionDate),
-    CASE
-        WHEN DATEPART (dw, InspectionDate) IN (6, 7) THEN 1
-        ELSE 0
-    END -- Assuming Fri/Sat weekend (Middle East)
-FROM fact.FactInspections
-WHERE
-    CAST(
-        FORMAT(InspectionDate, 'yyyyMMdd') AS INT
-    ) NOT IN(
-        SELECT DateID
-        FROM dim.DimDate
-    );
-GO
+    IF COL_LENGTH('fact.FactInspections', 'CityID') IS NULL
+        ALTER TABLE fact.FactInspections ADD CityID INT NULL;
+    IF COL_LENGTH('fact.FactInspections', 'DateID') IS NULL
+        ALTER TABLE fact.FactInspections ADD DateID INT NULL;
 
--- ============================================================
--- 3.  ADD NEW ID COLUMNS TO FACT TABLE
--- ============================================================
+    -- Compile column references only after the legacy layout is confirmed and keys exist.
+    EXEC sys.sp_executesql N'
+        INSERT INTO dim.DimCity (CityName, Region)
+        SELECT DISTINCT TRIM(f.City),
+            CASE
+                WHEN TRIM(f.City) IN (''Riyadh'', ''Buraidah'') THEN ''Central''
+                WHEN TRIM(f.City) IN (''Jeddah'', ''Mecca'', ''Medina'', ''Taif'', ''Yanbu'') THEN ''Western''
+                WHEN TRIM(f.City) IN (''Dammam'', ''Khobar'', ''Dhahran'', ''Jubail'') THEN ''Eastern''
+                WHEN TRIM(f.City) IN (''Abha'', ''Najran'') THEN ''Southern''
+                WHEN TRIM(f.City) IN (''Tabuk'', ''Hail'') THEN ''Northern''
+                ELSE ''Other''
+            END
+        FROM fact.FactInspections AS f WITH (UPDLOCK, HOLDLOCK)
+        WHERE NOT EXISTS (SELECT 1 FROM dim.DimCity WHERE CityName = TRIM(f.City));
 
-IF NOT EXISTS (
-    SELECT *
-    FROM sys.columns
-    WHERE
-        object_id = OBJECT_ID ('fact.FactInspections')
-        AND name = 'CityID'
-) BEGIN
-ALTER TABLE fact.FactInspections
-ADD CityID INT NULL;
+        IF EXISTS (SELECT CityName FROM dim.DimCity GROUP BY CityName HAVING COUNT(*) > 1)
+            THROW 50003, ''Ambiguous city mapping. Check DimCity.'', 1;
 
-END
-GO
+        INSERT INTO dim.DimDate (DateID, FullDate, Year, Quarter, Month, MonthName, IsWeekend)
+        SELECT DISTINCT CONVERT(INT, CONVERT(CHAR(8), f.InspectionDate, 112)),
+               f.InspectionDate, YEAR(f.InspectionDate), DATEPART(QUARTER, f.InspectionDate),
+               MONTH(f.InspectionDate), DATENAME(MONTH, f.InspectionDate),
+               CASE WHEN (DATEDIFF(DAY, ''19000101'', f.InspectionDate) % 7 + 7) % 7 IN (4, 5)
+                    THEN 1 ELSE 0 END
+        FROM fact.FactInspections AS f
+        WHERE NOT EXISTS (
+            SELECT 1 FROM dim.DimDate
+            WHERE DateID = CONVERT(INT, CONVERT(CHAR(8), f.InspectionDate, 112))
+        );
 
-IF NOT EXISTS (
-    SELECT *
-    FROM sys.columns
-    WHERE
-        object_id = OBJECT_ID ('fact.FactInspections')
-        AND name = 'DateID'
-) BEGIN
-ALTER TABLE fact.FactInspections
-ADD DateID INT NULL;
+        UPDATE f SET CityID = COALESCE(f.CityID, c.CityID), DateID = COALESCE(f.DateID, d.DateID)
+        FROM fact.FactInspections AS f
+        JOIN dim.DimCity AS c ON c.CityName = TRIM(f.City)
+        JOIN dim.DimDate AS d ON d.DateID = CONVERT(INT, CONVERT(CHAR(8), f.InspectionDate, 112))
+        WHERE f.CityID IS NULL OR f.DateID IS NULL;
 
-END
-GO
+        IF EXISTS (
+            SELECT 1 FROM fact.FactInspections AS f
+            LEFT JOIN dim.DimCity AS c ON c.CityID = f.CityID AND c.CityName = TRIM(f.City)
+            LEFT JOIN dim.DimDate AS d ON d.DateID = f.DateID AND d.FullDate = f.InspectionDate
+            WHERE c.CityID IS NULL OR d.DateID IS NULL
+               OR f.DateID <> CONVERT(INT, CONVERT(CHAR(8), f.InspectionDate, 112))
+        )
+            THROW 50004, ''Unmapped or conflicting inspection keys. Migration cancelled.'', 1;
+    ';
 
--- ============================================================
--- 4.  MAP DATA (Update new columns with IDs)
--- ============================================================
+    IF COLUMNPROPERTY(OBJECT_ID('fact.FactInspections'), 'CityID', 'AllowsNull') = 1
+        EXEC (N'ALTER TABLE fact.FactInspections ALTER COLUMN CityID INT NOT NULL');
+    IF COLUMNPROPERTY(OBJECT_ID('fact.FactInspections'), 'DateID', 'AllowsNull') = 1
+        EXEC (N'ALTER TABLE fact.FactInspections ALTER COLUMN DateID INT NOT NULL');
 
--- Update CityID
-UPDATE f
-SET
-    f.CityID = c.CityID
-FROM fact.FactInspections f
-    JOIN dim.DimCity c ON f.City = c.CityName
-WHERE
-    f.CityID IS NULL;
-GO
+    IF OBJECT_ID(N'fact.FK_Inspections_City', N'F') IS NULL
+        EXEC (N'ALTER TABLE fact.FactInspections WITH CHECK ADD CONSTRAINT FK_Inspections_City
+               FOREIGN KEY (CityID) REFERENCES dim.DimCity (CityID)');
+    IF OBJECT_ID(N'fact.FK_Inspections_Date', N'F') IS NULL
+        EXEC (N'ALTER TABLE fact.FactInspections WITH CHECK ADD CONSTRAINT FK_Inspections_Date
+               FOREIGN KEY (DateID) REFERENCES dim.DimDate (DateID)');
 
--- Update DateID
-UPDATE f
-SET
-    f.DateID = d.DateID
-FROM fact.FactInspections f
-    JOIN dim.DimDate d ON f.InspectionDate = d.FullDate
-WHERE
-    f.DateID IS NULL;
-GO
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('fact.FactInspections')
+                   AND name = 'IX_FactInspections_CityID')
+        EXEC (N'CREATE INDEX IX_FactInspections_CityID ON fact.FactInspections (CityID)');
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('fact.FactInspections')
+                   AND name = 'IX_FactInspections_DateID')
+        EXEC (N'CREATE INDEX IX_FactInspections_DateID ON fact.FactInspections (DateID)');
 
--- Set columns to NOT NULL now that data is mapped
-ALTER TABLE fact.FactInspections ALTER COLUMN CityID INT NOT NULL;
-
-ALTER TABLE fact.FactInspections ALTER COLUMN DateID INT NOT NULL;
-GO
-
--- ============================================================
--- 5.  ADD FOREIGN KEY CONSTRAINTS
--- ============================================================
-
-IF NOT EXISTS (
-    SELECT *
-    FROM sys.foreign_keys
-    WHERE
-        name = 'FK_Inspections_City'
-) BEGIN
-ALTER TABLE fact.FactInspections
-ADD CONSTRAINT FK_Inspections_City FOREIGN KEY (CityID) REFERENCES dim.DimCity (CityID);
-
-END
-GO
-
-IF NOT EXISTS (
-    SELECT *
-    FROM sys.foreign_keys
-    WHERE
-        name = 'FK_Inspections_Date'
-) BEGIN
-ALTER TABLE fact.FactInspections
-ADD CONSTRAINT FK_Inspections_Date FOREIGN KEY (DateID) REFERENCES dim.DimDate (DateID);
-
-END
-GO
-
--- ============================================================
--- 6.  DROP OLD STRING/DATE COLUMNS & RECREATE INDEXES
--- ============================================================
-
--- Drop old indexes if they exist
-IF EXISTS (
-    SELECT *
-    FROM sys.indexes
-    WHERE
-        name = 'IX_FactInspections_InspectionDate'
-        AND object_id = OBJECT_ID ('fact.FactInspections')
-) BEGIN
-DROP INDEX IX_FactInspections_InspectionDate ON fact.FactInspections;
-
-END
-
--- Drop old columns
-IF EXISTS (
-    SELECT *
-    FROM sys.columns
-    WHERE
-        object_id = OBJECT_ID ('fact.FactInspections')
-        AND name = 'City'
-) BEGIN
-ALTER TABLE fact.FactInspections
-DROP COLUMN City;
-
-END
-GO
-
-IF EXISTS (
-    SELECT *
-    FROM sys.columns
-    WHERE
-        object_id = OBJECT_ID ('fact.FactInspections')
-        AND name = 'InspectionDate'
-) BEGIN
-ALTER TABLE fact.FactInspections
-DROP COLUMN InspectionDate;
-
-END
-GO
-
--- Create new indexes on IDs for performance
-CREATE NONCLUSTERED INDEX IX_FactInspections_CityID ON fact.FactInspections (CityID);
-
-CREATE NONCLUSTERED INDEX IX_FactInspections_DateID ON fact.FactInspections (DateID);
-GO
-
-PRINT '✅  Schema Upgrade Completed: DimCity, DimDate created, and FactInspections safely migrated to IDs.';
+    DROP INDEX IF EXISTS IX_FactInspections_InspectionDate ON fact.FactInspections;
+    EXEC (N'ALTER TABLE fact.FactInspections DROP COLUMN City, InspectionDate');
+    COMMIT TRANSACTION;
+    PRINT 'Legacy inspections migrated to dimension keys.';
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
 GO

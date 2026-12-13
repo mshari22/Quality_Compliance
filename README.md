@@ -1,6 +1,6 @@
 # 🛡️ Quality & Compliance Data Warehouse
 
-> A comprehensive system for managing electrical product inspection data using a Data Warehouse built on a **Star Schema** with an intelligent **Data Shield** system that automatically quarantines corrupt records.
+> A SQL Server **Star Schema** for electrical product inspections. **Data Shield** validates incoming records and quarantines data errors. The **Rule Engine** checks measured wattage against the limits for each product category.
 
 ---
 
@@ -8,62 +8,33 @@
 
 ```mermaid
 graph TD
-    A["📄 products_tech.csv"] -->|00_load_products.py| B["⭐ dim.DimProducts"]
-    C["📄 inspections_raw.csv"] -->|03_data_shield_etl.py| D{"🔍 Validation Engine"}
-    D -->|✅ Valid Record| E["📊 fact.FactInspections"]
-    D -->|🚫 Corrupt Record| F["🔒 fact.Quarantine_Logs"]
-    B -.->|FK| E
+    P["products_tech.csv"] -->|00_load_products.py| DP["dim.DimProducts"]
+    R["compliance_rules.csv"] -->|06_load_compliance_rules.py| CR["dim.ComplianceRules"]
+    I["inspections_raw.csv"] --> ETL{"03_data_shield_etl.py"}
+    DP --> ETL
+    D["dim.DimCity + dim.DimDate"] --> ETL
+    CR -.-> ETL
+    ETL -->|Valid| F["fact.FactInspections"]
+    ETL -->|Rejected| Q["fact.Quarantine_Logs"]
+    ETL -->|New rejections| A["fact.Quarantine_Alerts"]
+    P --> RE["05_rule_engine.py"]
+    I --> RE
+    CR --> RE
+    R -.->|CSV fallback| RE
+    RE --> OUT["Results + quarantine CSVs + JSON summary"]
 ```
 
 ### Star Schema
 
-| Layer | Table | Description |
-|--------|--------|-------|
-| **Dimension** | `dim.DimProducts` | Master data for products: Name, Category, Origin Country, Rated Wattage, Energy Class |
-| **Fact** | `fact.FactInspections` | Field inspection records linked to products via `Foreign Key` |
-| **Quarantine** | `fact.Quarantine_Logs` | Rejected records stored in `JSON` format with rejection reason and detection timestamp |
-
----
-
-## 🔄 ETL Pipeline
-
-### Stage 1 — Schema & Dimensions Setup
-```
-01_setup_schema.sql    →  Create database, tables, and indexes
-02_generate_mock_data.py  →  Generate test data with intentionally corrupt records
-00_load_products.py    →  Load products to dim.DimProducts (Bulk Insert with Upsert)
-```
-
-### Stage 2 — Data Shield
-```
-03_data_shield_etl.py  →  Extract → Validate → Load
-```
-
-**Validation Engine enforces three rules:**
-
-| # | Rule | Explanation |
-|---|---------|---------|
-| 1 | `MeasuredWattage > 5000` | Measured wattage exceeds the logical limit |
-| 2 | `InspectionDate > Today` | Inspection date is in the future (impossible data) |
-| 3 | `Result IS NULL / EMPTY` | Inspection result is missing or empty |
-
-> Any record violating **one or more rules** is converted to `JSON` and routed to the quarantine table with a detailed error message — instead of terminating the entire ETL process.
-
----
-
-## 🗂️ File Structure
-
-```
-Quality_Compliance/
-├── 00_load_products.py          ← Load products to the Dimension table
-├── 01_setup_schema.sql          ← Build the database and tables
-├── 02_generate_mock_data.py     ← Generate test data (with intentional errors)
-├── 03_data_shield_etl.py        ← Main data processing pipeline (Data Shield)
-├── README.md                    ← This file
-└── data/
-    ├── products_tech.csv        ← Master product data
-    └── inspections_raw.csv      ← Daily inspections (some intentionally corrupt)
-```
+| Table | Purpose |
+|---|---|
+| `dim.DimProducts` | Product name, category, origin, rated wattage, and energy class by `ProductID` |
+| `dim.DimCity` | City name and region by generated `CityID` |
+| `dim.DimDate` | Calendar attributes by integer `DateID` (`YYYYMMDD`), with Friday and Saturday as weekends |
+| `dim.ComplianceRules` | Reference wattage, tolerance percentage, and inclusive wattage bounds by category |
+| `fact.FactInspections` | One row per `InspectionID`, with product, city, and date keys, measured wattage, and the recorded `Result` |
+| `fact.Quarantine_Logs` | Rejected record as JSON, reason, source file, and detection time |
+| `fact.Quarantine_Alerts` | Counts, rejection percentage, and message for each batch with new rejections |
 
 ---
 
@@ -71,20 +42,18 @@ Quality_Compliance/
 
 ### Requirements
 
-- **SQL Server 2019+** (LocalDB or another edition), with a running instance and SQL Server Management Studio (SSMS) or another client that supports `GO` batches.
-- **Microsoft ODBC Driver 17 for SQL Server**, matching the Python installation's architecture.
-- **Python 3.10+**, with the packages below. The current products loader uses `DataFrame.map`, so use **pandas 2.1+**.
-- A Windows account with permission to create the database, schemas, tables, and indexes, and to read/write project tables. The committed setup script also requires permission to drop the database.
+- SQL Server 2019+ or LocalDB, Windows Authentication, and Microsoft ODBC Driver 17 for SQL Server.
+- SQL Server Management Studio (SSMS) or another client that supports `GO` batches. The Bash runner uses `sqlcmd`.
+- Python 3.10+ with the existing project packages. Install `watchdog` only if you use the file watcher.
 
 ```bash
-pip install "pandas>=2.1" pyodbc sqlalchemy tqdm colorama numpy
+python -m pip install pandas numpy pyodbc sqlalchemy tqdm colorama
+python -m pip install watchdog  # Optional watcher
 ```
-
-Use the supplied `data/products_tech.csv`, `data/inspections_raw.csv`, and `data/compliance_rules.csv`. If you need to regenerate the product and inspection samples, install `faker` and run `python 02_generate_mock_data.py` **before loading products or seeding dimensions**. This overwrites those two CSV files; it does not generate compliance rules.
 
 ### Connection Settings
 
-The three Python loaders (`00_load_products.py`, `03_data_shield_etl.py`, and `06_load_compliance_rules.py`) are configured for **LocalDB** with **Windows Authentication**:
+Start the target instance. The Python scripts share the settings in `05_rule_engine.py`, and the Bash runner reads the same server name.
 
 ```python
 SQL_SERVER = r"(localdb)\MeshariServer"
@@ -92,90 +61,101 @@ SQL_DATABASE = "Quality_Compliance_DW"
 SQL_DRIVER = "ODBC Driver 17 for SQL Server"
 ```
 
-Create/start the named LocalDB instance or update these settings in all three scripts to match your server. Connect SSMS to the same instance. The connection strings use `Trusted_Connection=yes`; SQL Authentication requires manually adapting them. Run Python commands from the project directory; CSV paths are resolved relative to the scripts.
+If you use a different instance, update `SQL_SERVER` and connect SSMS to that instance. Keep the database name aligned with both SQL scripts. The Windows account needs permission to create the database and schema objects during setup and to read and write the project tables.
 
-### Execution Steps in Order
+### Fresh Installation
 
-> **Database reset warning:** The committed version of `01_setup_schema.sql` **drops and recreates `Quality_Compliance_DW` if it already exists**, disconnecting users and rolling back active transactions. All existing project data is lost. Back up anything you need before executing it.
->
-> **Local version difference:** The currently modified working copy of `01_setup_schema.sql` creates the database only if missing, but still **drops and recreates `fact.FactInspections`**, deleting its records. It also creates `DimCity`, `DimDate`, and `Quarantine_Alerts`, and seeds static cities and dates from 2022–2026. Check which version you are using before following the schema steps below.
+Use the supplied CSVs in `data/`. Run the commands from the project directory.
 
-1. **Create the schema** — Execute `01_setup_schema.sql` in SSMS, taking the reset warning above into account.
-2. **Upgrade the original schema, if needed** — When using the committed setup script, execute `04_upgrade_schema.sql` next, before the first ETL load. It creates `dim.DimCity`, `dim.DimDate`, and `fact.Quarantine_Alerts`, and replaces `City` / `InspectionDate` in the fact table with `CityID` / `DateID` and foreign keys. **Skip this step with the modified setup script**, which already creates that structure. The upgrade references the old columns and creates indexes without existence checks, so it is not safe to rerun against the upgraded schema.
-3. **Load products** — Run `python 00_load_products.py` to upsert `data/products_tech.csv` into `dim.DimProducts`. Every inspection's `ProductID` must have a matching product before ETL.
-4. **Populate and verify city/date dimensions** — Complete the manual sample-data setup below before loading inspections. The products loader does not populate these dimensions.
-5. **Load compliance rules** — Run `python 06_load_compliance_rules.py` after the database and `dim` schema exist, and **before the first ETL** so classification can use the rules. It creates `dim.ComplianceRules` if needed and upserts the CSV by `Category`. Rerun it after editing `data/compliance_rules.csv`, before the next ETL run.
-6. **Run Data Shield** — Only after products, city/date mappings, and rules are ready, run `python 03_data_shield_etl.py`.
+1. **Create the warehouse** — Execute `01_setup_schema.sql` in SSMS. It creates missing objects and seeds the city and date dimensions. Rerunning it preserves existing inspections.
+2. **Check the dimensions** — The supplied cities and valid inspection dates are covered by setup. For other inputs, follow the checks below before ETL.
+3. **Load products and rules**, then run **Data Shield** and the **Rule Engine** in this order.
 
 ```bash
-# 1️⃣  Execute 01_setup_schema.sql in SSMS (see reset warning)
-# 2️⃣  Execute 04_upgrade_schema.sql only for the original schema
-
-# 3️⃣  Load Products
 python 00_load_products.py
-
-# 4️⃣  Manually seed/verify DimCity and DimDate from inspections_raw.csv
-
-# 5️⃣  Load Compliance Rules
 python 06_load_compliance_rules.py
-
-# 6️⃣  Run Data Shield
 python 03_data_shield_etl.py
+python 05_rule_engine.py
+python 07_auto_inspection_pipeline.py  # Optional for products without inspections
 ```
 
-### First-Load Dimension Setup
+The product loader upserts by `ProductID`. The rules loader creates `dim.ComplianceRules` if needed and upserts by `Category`. Run it **before the first ETL** and again after changing the rules CSV. Reload products before processing new product IDs. Neither loader deletes records absent from its CSV.
 
-`04_upgrade_schema.sql` populates both dimensions from **existing inspection records**. On a fresh database, `fact.FactInspections` is empty, so those inserts produce no dimension rows. Running the upgrade alone is not enough to prepare the first load.
+**Bash alternative** — With Windows Python and `sqlcmd` available in Bash, run `bash run_pipeline.sh` for setup and the five Python steps above. It stops on failure, including SQL errors. It uses the `logs/` directory for per-step logs when present and otherwise prints output to the terminal. It skips mock data generation and the legacy migration.
 
-Manually import `data/inspections_raw.csv` into a separate staging table using SSMS, or prepare a one-time Python/SQL seed using that CSV. Do not load raw rows directly into `fact.FactInspections`. Use the staging data as follows:
+### City and Date Coverage
 
-- **`dim.DimCity`** — Select distinct, nonempty `City` values, trim surrounding whitespace to match the ETL lookup, and insert missing names into `CityName`. Let SQL Server generate the identity `CityID`; provide the required `Region`. Follow the upgrade's mapping: Riyadh/Buraidah → Central; Jeddah/Mecca/Medina/Taif/Yanbu → Western; Dammam/Khobar/Dhahran/Jubail → Eastern; Abha/Najran → Southern; Tabuk/Hail → Northern; other cities → Other. Keep one row per city name and preserve spelling/case for the Python lookup.
-- **`dim.DimDate`** — Parse distinct `InspectionDate` values and insert missing dates with all required fields: integer `DateID` in `YYYYMMDD` format, `FullDate`, `Year`, `Quarter`, `Month`, `MonthName`, and `IsWeekend`. For example, `2024-07-08` becomes `DateID = 20240708`. Cover every date that can pass ETL validation, or generate a continuous calendar spanning those dates. Invalid dates and deliberately future-dated samples are quarantined and need no date key for this load. Set `IsWeekend` for Friday/Saturday explicitly; the scripts' `DATEPART(WEEKDAY, ...) IN (6, 7)` expression assumes `SET DATEFIRST 7`.
-- **Check coverage before ETL** — Ensure every otherwise valid inspection resolves to a product, a city, and a date row. Insert only missing dimension entries, matching cities by `CityName` and dates by `DateID`. With the modified setup script, verify its static city list and 2022–2026 calendar against the actual CSV and add any missing entries.
+Setup seeds 15 sample cities plus `Other` and a calendar from 2022 through the later of 2026 or the current server year. The ETL trims city names and converts dates such as `2024-07-08` to `20240708`.
 
-The ETL reads city mappings and calculates date keys; it does **not** create missing dimension rows. An unknown city becomes `CityID = -1`, and a missing city/date key causes a foreign-key failure rather than automatic quarantine. The staging import, dimension seeding, and coverage checks require manual setup; there is no dedicated CSV dimension loader.
+For a different sample, compare distinct trimmed `City` values and valid, nonfuture `InspectionDate` values in `data/inspections_raw.csv` with the dimensions. You can use a separate staging import in SSMS. Insert only missing entries before ETL.
 
-**Compliance classification:** If the rules table is unavailable, ETL continues with `ComplianceStatus = Unknown`; unmatched product categories are also classified as `Unknown`. Ensure rule categories match the product CSV. The current ETL calculates classification in memory but does not insert `ComplianceStatus` into `fact.FactInspections`, so loading rules later does not backfill stored inspection classifications.
+- **DimCity** — Match the spelling and case in `CityName`, supply `Region`, and let SQL Server assign `CityID`. Use the region mapping in the SQL scripts. An unlisted city needs its own row even if its region is `Other`.
+- **DimDate** — Supply `DateID`, `FullDate`, `Year`, `Quarter`, `Month`, `MonthName`, and `IsWeekend`. Rerun setup to extend the calendar into a new year.
 
----
+### Legacy Upgrade Only
 
-## 📊 Expected Results
+**Skip `04_upgrade_schema.sql` on a fresh installation.** Use it only if `fact.FactInspections` still contains `City` and `InspectionDate`. Back up the legacy database before migration. Run setup to supply the sample dimensions, then run the upgrade once before the Python loaders.
 
-After running `03_data_shield_etl.py` on the inspections file:
-
-| Metric | Expected Value |
-|--------|-----------------|
-| Total Records | ~5,000 |
-| Valid Records → `FactInspections` | The vast majority |
-| Corrupt Records → `Quarantine_Logs` | Dozens of records (intentional errors) |
-
-**Examples of planted corrupt records:**
-- Impossible wattage (e.g., `94,894 W`)
-- Future dates (e.g., `2099-03-19`)
-- Empty inspection results
+The upgrade derives additional dimension rows from existing facts. An empty fact table supplies no rows. The migration verifies the new keys and adds foreign keys and indexes before removing the old columns in a transaction. It skips a table that already uses `CityID` and `DateID`.
 
 ---
 
-## 🛠️ Technologies Used
+## 🔄 ETL Pipeline
 
-| Technology | Use Case |
-|---------|----------|
-| **SQL Server / LocalDB** | Database Engine |
-| **T-SQL** | Schema definition (DDL) and Constraints |
-| **Python 3** | Processing pipeline language |
-| **pandas** | Reading and processing CSV files |
-| **pyodbc** | Direct database connection (Bulk Insert) |
-| **SQLAlchemy** | Engine connection management |
-| **tqdm** | Visual progress bar during processing |
-| **colorama** | Terminal output styling |
+### Data Shield
+
+`03_data_shield_etl.py` checks each inspection before loading it. A row can have multiple rejection reasons.
+
+| Field | Validation |
+|---|---|
+| `InspectionID`, `ProductID` | SQL integer IDs and a matching product |
+| `MeasuredWattage` | Finite numeric value that fits `DECIMAL(10, 2)` and does not exceed 5,000 W |
+| `InspectionDate` | Valid ISO date, no later than today, with a matching date key |
+| `City` | Matching city key |
+| `Result` | `Pass` or `Fail` after trimming |
+
+The ETL writes facts, rejection logs, and the batch alert in one transaction. It skips identical input rows, matching facts, and unchanged rejections. Corrected rejections can pass on a later run. Conflicting inspection IDs stop the batch for review. Data Shield reports wattage classifications in memory and keeps the original `Result` in SQL. Missing rules produce `Unknown` during ETL.
+
+### Compliance Reports
+
+`05_rule_engine.py` reads the product and inspection CSVs directly, including inspections rejected by Data Shield. It matches categories to SQL rules and falls back to `compliance_rules.csv` when the SQL client, database, or rules table is unavailable or the table is empty. The JSON report records which source was used.
+
+A measurement at either bound is compliant. Out-of-range values, invalid measurements, and categories without a rule are flagged in `quarantine_records.csv` with a reason. This CSV measures **wattage compliance**. SQL quarantine measures **data quality**. A recorded `Fail` can be a valid inspection.
+
+### Automation
+
+- `07_auto_inspection_pipeline.py` checks for products without inspections in the source or warehouse. It uses the product's rated wattage, today's date, and Riyadh, then applies the SQL rules. An unknown rule yields `Unknown` and `Fail`. Generated rows go through Data Shield and are logged to `auto_inspection_log.csv` after SQL commits. The source CSV stays unchanged.
+- `python auto_watcher.py` watches `inspections_raw.csv` for edits or replacement after initial setup. It runs ETL followed by the rule report. Stop it with Ctrl+C.
+- `02_generate_mock_data.py` is an optional sample generator for an existing `data/` directory where both product and inspection CSVs are absent. It refuses to overwrite either source. It does not generate compliance rules.
 
 ---
 
-## 💡 Technical Concepts Applied
+## 🗂️ Project Files
 
-- **Star Schema** — Decoupling dimensions from facts to optimize analytical queries
-- **Quarantine Pattern** — Isolating corrupt data instead of rejecting the entire file
-- **Row-Level Validation** — Inspecting every individual record
-- **Fault Tolerance** — Continuous processing even when corrupt data is present
-- **Bulk Insert** — Optimizing performance using `fast_executemany`
-- **Data Integrity Constraints** — `CHECK` and `FOREIGN KEY` at the database level
+| File | Role |
+|---|---|
+| `01_setup_schema.sql`, `04_upgrade_schema.sql` | Warehouse setup and legacy migration |
+| `00_load_products.py`, `06_load_compliance_rules.py` | Product and rule upserts |
+| `02_generate_mock_data.py` | Reproducible mock products and inspections |
+| `03_data_shield_etl.py` | Inspection validation, SQL loads, and alerts |
+| `05_rule_engine.py` | Shared connection settings, CSV readers, compliance checks, and reports |
+| `07_auto_inspection_pipeline.py`, `auto_watcher.py`, `run_pipeline.sh` | Automatic inspections, file monitoring, and batch execution |
+| `data/products_tech.csv`, `data/inspections_raw.csv`, `data/compliance_rules.csv` | Source data |
+| `data/rule_engine_results.csv`, `data/quarantine_records.csv` | Complete rule results and flagged subset |
+| `data/rule_engine_report.json` | Overall totals, category counts, rule source, and run time |
+| `data/auto_inspection_log.csv` | Historical auto-inspection events across runs. Earlier product catalogs may reuse IDs. |
+
+---
+
+## 📊 Sample Results
+
+The supplied files contain **502 products**, **5,002 inspections**, and **27 rules**. All 502 products already have inspections. The following results use the supplied CSV rules and the setup script's city and date coverage.
+
+| Check | Result |
+|---|---:|
+| Data Shield — expected valid rows on an empty warehouse | 4,842 |
+| Data Shield — expected rejections | 160 (3.20%) |
+| Rule Engine — compliant | 411 |
+| Rule Engine — non-compliant | 4,591 (91.78%) |
+
+The 160 data errors include 127 readings above 5,000 W, 17 future dates, and 16 missing results. The SQL figures are expectations from input validation. The report figures come from the generated CSV and JSON files.
