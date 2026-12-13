@@ -1,14 +1,3 @@
-"""
-Quality & Compliance Data Warehouse  —  Mock Data Generator
-=============================================================
-Generates two CSV files inside the  data/  folder:
-
-  • products_tech.csv     — 500 realistic home-appliance products
-  • inspections_raw.csv   — 5 000 inspection records (includes 50 intentionally
-                            corrupted "trap" records for ETL Data-Shield testing)
-
-Dependencies:  pip install pandas faker
-"""
 
 import os
 import random
@@ -17,22 +6,18 @@ from datetime import datetime, timedelta
 import pandas as pd
 from faker import Faker
 
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
+
 SEED = 42
 NUM_PRODUCTS = 500
 NUM_INSPECTIONS = 5000
-NUM_CORRUPTED = 50                         # ← "The Trap" — bad records count
+NUM_CORRUPTED = 50
 OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 fake = Faker()
 Faker.seed(SEED)
 random.seed(SEED)
 
-# ---------------------------------------------------------------------------
-# Reference data for realistic home appliances
-# ---------------------------------------------------------------------------
+
 APPLIANCE_CATALOG: dict[str, list[str]] = {
     "Refrigerator": [
         "FrostGuard 360", "CoolWave Pro", "ArcticKeep Elite", "IceMaster 500",
@@ -96,7 +81,7 @@ COUNTRIES = [
 
 ENERGY_CLASSES = ["A++", "A+", "A", "B", "C", "D"]
 
-# Typical wattage ranges per category  (min, max)
+
 WATTAGE_RANGES: dict[str, tuple[int, int]] = {
     "Refrigerator":     (100, 400),
     "Washing Machine":  (300, 800),
@@ -117,17 +102,13 @@ CITIES = [
 ]
 
 
-# ===================================================================
-# 1.  GENERATE  products_tech.csv   (500 rows)
-# ===================================================================
 def generate_products(n: int = NUM_PRODUCTS) -> pd.DataFrame:
-    """Create *n* realistic home-appliance product records."""
     rows: list[dict] = []
 
     for pid in range(1, n + 1):
         category = random.choice(CATEGORIES)
         base_name = random.choice(APPLIANCE_CATALOG[category])
-        # Append a random model suffix to ensure variety
+
         product_name = f"{base_name} {random.choice(['V2', 'V3', 'X1', 'SE', 'LX', 'GT', 'MK2', 'Pro'])}"
         lo, hi = WATTAGE_RANGES[category]
         rated_wattage = round(random.uniform(lo, hi), 2)
@@ -146,11 +127,7 @@ def generate_products(n: int = NUM_PRODUCTS) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-# ===================================================================
-# 2.  GENERATE  inspections_raw.csv   (5 000 rows — 50 corrupted)
-# ===================================================================
 def _random_date(start: datetime, end: datetime) -> str:
-    """Return a random date string between *start* and *end*."""
     delta = end - start
     rand_days = random.randint(0, delta.days)
     return (start + timedelta(days=rand_days)).strftime("%Y-%m-%d")
@@ -161,13 +138,12 @@ def generate_inspections(
     n: int = NUM_INSPECTIONS,
     n_bad: int = NUM_CORRUPTED,
 ) -> pd.DataFrame:
-    """Create *n* inspection records, intentionally corrupting *n_bad* of them."""
 
     valid_product_ids = products_df["ProductID"].tolist()
     start_date = datetime(2022, 1, 1)
     end_date = datetime(2025, 12, 31)
 
-    # --- Normal (clean) records -------------------------------------------
+
     n_clean = n - n_bad
     rows: list[dict] = []
 
@@ -175,7 +151,7 @@ def generate_inspections(
         pid = random.choice(valid_product_ids)
         category = products_df.loc[products_df["ProductID"] == pid, "Category"].iloc[0]
         lo, hi = WATTAGE_RANGES[category]
-        measured = round(random.uniform(lo, hi * 1.15), 2)   # slight variance OK
+        measured = round(random.uniform(lo, hi * 1.15), 2)
 
         rows.append(
             {
@@ -188,12 +164,7 @@ def generate_inspections(
             }
         )
 
-    # --- Corrupted / impossible records  ("The Trap")  --------------------
-    #     Three flavours of corruption, roughly equal splits:
-    #       A) MeasuredWattage > 10 000 W   (impossible wattage)
-    #       B) InspectionDate in 2099       (future date)
-    #       C) Result is missing / NULL     (missing mandatory field)
-    # ----------------------------------------------------------------------
+
     corruption_types = ["impossible_wattage", "future_date", "missing_result"]
 
     for i in range(n_bad):
@@ -225,7 +196,7 @@ def generate_inspections(
                     "Result": random.choice(["Pass", "Fail"]),
                 }
             )
-        else:  # missing_result
+        else:
             rows.append(
                 {
                     "InspectionID": iid,
@@ -233,39 +204,36 @@ def generate_inspections(
                     "InspectionDate": _random_date(start_date, end_date),
                     "MeasuredWattage": round(random.uniform(500, 3000), 2),
                     "City": random.choice(CITIES),
-                    "Result": None,                        # ← deliberately NULL
+                    "Result": None,
                 }
             )
 
-    # Shuffle so bad records are scattered, not clustered at the end
+
     random.shuffle(rows)
 
-    # Re-assign sequential InspectionIDs after shuffle
+
     for idx, row in enumerate(rows, start=1):
         row["InspectionID"] = idx
 
     return pd.DataFrame(rows)
 
 
-# ===================================================================
-# MAIN
-# ===================================================================
 def main() -> None:
-    # Ensure output directory exists
+
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    # --- Products -------------------------------------------------------
+
     products_df = generate_products()
     products_path = os.path.join(OUTPUT_DIR, "products_tech.csv")
     products_df.to_csv(products_path, index=False, encoding="utf-8-sig")
     print(f"✅  {len(products_df):,} products  → {products_path}")
 
-    # --- Inspections ----------------------------------------------------
+
     inspections_df = generate_inspections(products_df)
     inspections_path = os.path.join(OUTPUT_DIR, "inspections_raw.csv")
     inspections_df.to_csv(inspections_path, index=False, encoding="utf-8-sig")
 
-    # Quick stats
+
     bad_wattage = (inspections_df["MeasuredWattage"] > 10000).sum()
     bad_date = inspections_df["InspectionDate"].apply(
         lambda d: str(d).startswith("2099") if pd.notna(d) else False

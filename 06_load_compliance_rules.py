@@ -1,18 +1,10 @@
-"""
-Data Shield  -  06_load_compliance_rules.py
-============================================
-Creates dim.ComplianceRules in SQL Server and loads compliance_rules.csv.
-Safe to re-run whenever the rules CSV changes (full replace).
-
-    python 06_load_compliance_rules.py
-"""
 
 import os
 import pyodbc
 import pandas as pd
 from sqlalchemy import create_engine, text
 
-# ── Connection ────────────────────────────────────────────────
+
 SQL_SERVER   = r"(localdb)\MeshariServer"
 SQL_DATABASE = "Quality_Compliance_DW"
 SQL_DRIVER   = "ODBC Driver 17 for SQL Server"
@@ -59,18 +51,18 @@ def main():
     print("  [DATA SHIELD]  Compliance Rules Loader")
     print(SEP)
 
-    # -- Load CSV --
+
     df = pd.read_csv(RULES_CSV)
     print(f"\n  [FILE]  Loaded {len(df)} rules from compliance_rules.csv")
 
-    # -- Connect & create table if not exists --
+
     engine = get_engine()
     print(f"  [DB]    Connecting to {SQL_SERVER} ...")
 
     with engine.begin() as conn:
         conn.execute(text(CREATE_TABLE_SQL))
 
-        # Upsert: insert new categories only, update existing ones (never delete)
+
         cur = conn.connection.cursor()
         cur.fast_executemany = True
         rows = [
@@ -110,7 +102,7 @@ def main():
 
     print(f"  [OK]    {count} rules loaded into dim.ComplianceRules\n")
 
-    # -- Print rules table --
+
     print(f"  {'#':<4} {'Category':<22} {'Rated (W)':>10} {'Tol%':>6} {'Min (W)':>9} {'Max (W)':>9}")
     print(f"  {'-'*64}")
     for i, r in df.reset_index().iterrows():

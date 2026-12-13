@@ -1,36 +1,36 @@
 {
-  "RunTimestamp": "2026-03-14 03:37:42",
+  "RunTimestamp": "2026-04-13 01:10:10",
   "Engine": "Data Shield Rule Engine v2.0",
   "RulesSource": "dim.ComplianceRules",
-  "TotalRecords": 5001,
-  "Compliant": 171,
-  "NonCompliant": 4830,
-  "QuarantineRate_pct": 96.58,
-  "RulesApplied": 20,
+  "TotalRecords": 5000,
+  "Compliant": 409,
+  "NonCompliant": 4591,
+  "QuarantineRate_pct": 91.82,
+  "RulesApplied": 25,
   "ByCategory": {
     "Air Conditioner": {
-      "Compliant": 0,
-      "Non-Compliant": 440
+      "Compliant": 34,
+      "Non-Compliant": 406
     },
     "Blender": {
       "Compliant": 16,
       "Non-Compliant": 475
     },
     "Dishwasher": {
-      "Compliant": 0,
-      "Non-Compliant": 616
+      "Compliant": 63,
+      "Non-Compliant": 553
     },
     "Dryer": {
-      "Compliant": 0,
-      "Non-Compliant": 510
+      "Compliant": 39,
+      "Non-Compliant": 471
     },
     "Electric Oven": {
-      "Compliant": 0,
-      "Non-Compliant": 557
+      "Compliant": 47,
+      "Non-Compliant": 510
     },
     "Microwave Oven": {
       "Compliant": 36,
-      "Non-Compliant": 367
+      "Non-Compliant": 366
     },
     "Refrigerator": {
       "Compliant": 30,
@@ -45,8 +45,8 @@
       "Non-Compliant": 552
     },
     "Water Heater": {
-      "Compliant": 0,
-      "Non-Compliant": 571
+      "Compliant": 55,
+      "Non-Compliant": 516
     }
   }
 }

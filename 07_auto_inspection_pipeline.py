@@ -1,20 +1,3 @@
-"""
-Data Shield  -  07_auto_inspection_pipeline.py
-================================================
-Fully Automated Reactive Inspection Pipeline
-
-Trigger : New rows detected in products_tech.csv
-Pipeline:
-    1. Detect  - find products with no existing inspection record
-    2. Lookup  - fetch compliance rules from dim.ComplianceRules
-    3. Validate- compute Compliant / Non-Compliant vs rated wattage +-tolerance
-    4. Record  - auto-generate inspection rows, append to inspections_raw.csv
-                 and insert into fact.FactInspections
-
-Zero manual entry required.
-
-    python 07_auto_inspection_pipeline.py
-"""
 
 import os
 import json
@@ -28,7 +11,7 @@ from sqlalchemy import create_engine, text
 warnings.filterwarnings("ignore", message=".*Unrecognized server version.*")
 warnings.filterwarnings("ignore", message=".*pandas only supports SQLAlchemy.*")
 
-# ── Connection ─────────────────────────────────────────────────
+
 SQL_SERVER   = r"(localdb)\MeshariServer"
 SQL_DATABASE = "Quality_Compliance_DW"
 SQL_DRIVER   = "ODBC Driver 17 for SQL Server"
@@ -38,9 +21,6 @@ PRODUCTS_CSV  = os.path.join(BASE_DIR, "data", "products_tech.csv")
 INSP_CSV      = os.path.join(BASE_DIR, "data", "inspections_raw.csv")
 
 
-# ==============================================================
-#  HELPERS
-# ==============================================================
 def get_engine():
     import pyodbc
     raw = (
@@ -57,7 +37,6 @@ def get_engine():
 
 
 def load_rules(engine) -> pd.DataFrame:
-    """Fetch compliance rules from dim.ComplianceRules (cast Decimal -> float)."""
     with engine.connect() as conn:
         rows = conn.execute(
             text("SELECT Category, "
@@ -75,7 +54,6 @@ def load_rules(engine) -> pd.DataFrame:
 
 
 def next_inspection_id(insp_df: pd.DataFrame) -> int:
-    """Return the next available InspectionID."""
     if insp_df.empty:
         return 1
     return int(insp_df["InspectionID"].max()) + 1
@@ -83,11 +61,6 @@ def next_inspection_id(insp_df: pd.DataFrame) -> int:
 
 def classify(measured: float, lower: float, upper: float,
              rated: float | None) -> tuple[str, str]:
-    """
-    Return (ComplianceStatus, Result).
-        ComplianceStatus : Compliant | Non-Compliant | Unknown
-        Result           : Pass | Fail
-    """
     if rated is None or np.isnan(rated):
         return "Unknown", "Fail"
     if lower <= measured <= upper:
@@ -95,23 +68,20 @@ def classify(measured: float, lower: float, upper: float,
     return "Non-Compliant", "Fail"
 
 
-# ==============================================================
-#  CORE PIPELINE
-# ==============================================================
 def run_pipeline() -> pd.DataFrame:
     SEP = "=" * 64
     print(f"\n{SEP}")
     print("  [DATA SHIELD]  Auto Inspection Pipeline  v1.0")
     print(SEP)
 
-    # ── Load source files ──────────────────────────────────────
+
     products    = pd.read_csv(PRODUCTS_CSV)
     products.columns = products.columns.str.strip()
 
     inspections = pd.read_csv(INSP_CSV)
     inspections.columns = inspections.columns.str.strip()
 
-    # Normalise InspectionID / ProductID to int
+
     inspections["InspectionID"] = pd.to_numeric(
         inspections["InspectionID"], errors="coerce").fillna(0).astype(int)
     inspections["ProductID"]    = pd.to_numeric(
@@ -122,7 +92,7 @@ def run_pipeline() -> pd.DataFrame:
     print(f"\n  Products in CSV      : {len(products):,}")
     print(f"  Existing inspections : {len(inspections):,}")
 
-    # ── Step 1: DETECT new products (no inspection record yet) ──
+
     inspected_ids = set(inspections["ProductID"].unique())
     new_products  = products[~products["ProductID"].isin(inspected_ids)].copy()
 
@@ -136,21 +106,21 @@ def run_pipeline() -> pd.DataFrame:
               f"Category={r['Category']}  "
               f"RatedWattage={r['RatedWattage']}")
 
-    # ── Step 2: LOOKUP rules from DB ─────────────────────────
+
     engine = get_engine()
     rules  = load_rules(engine)
     print(f"\n  [LOOKUP] Loaded {len(rules)} rules from dim.ComplianceRules")
 
-    # Merge rules onto new products by Category
+
     merged = new_products.merge(rules, on="Category", how="left")
 
-    # ── Step 3: VALIDATE / CLASSIFY (vectorised) ─────────────
+
     now_str = datetime.now().strftime("%Y-%m-%d")
     start_id = next_inspection_id(inspections)
 
     new_inspection_rows = []
     for i, row in merged.reset_index(drop=True).iterrows():
-        measured = float(row["RatedWattage"])   # use product's rated wattage as the measurement proxy
+        measured = float(row["RatedWattage"])
         lower    = row.get("LowerBound_W", np.nan)
         upper    = row.get("UpperBound_W", np.nan)
         rated    = row.get("RatedWattage_W", np.nan)
@@ -163,7 +133,7 @@ def run_pipeline() -> pd.DataFrame:
         )
 
         insp_id = start_id + i
-        city    = "Riyadh"   # default city for auto-generated inspections
+        city    = "Riyadh"
 
         new_inspection_rows.append({
             "InspectionID"    : insp_id,
@@ -185,7 +155,7 @@ def run_pipeline() -> pd.DataFrame:
 
     new_insp_df = pd.DataFrame(new_inspection_rows)
 
-    # ── Step 4: AUTO-RECORD ───────────────────────────────────
+
     print(f"\n  [CLASSIFY] Results:")
     print(f"  {'ID':<8} {'ProductID':<12} {'Category':<22} "
           f"{'Measured':>9} {'Min':>8} {'Max':>8} {'Status'}")
@@ -202,24 +172,24 @@ def run_pipeline() -> pd.DataFrame:
               f"{r['UpperBound_W'] if not pd.isna(r['UpperBound_W']) else '-':>8} "
               f"  {r['ComplianceStatus']}")
 
-    # -- Append to inspections_raw.csv --
+
     csv_cols = ["InspectionID", "ProductID", "InspectionDate",
                 "MeasuredWattage", "City", "Result"]
     append_df = new_insp_df[csv_cols]
-    
-    # Ensure file ends with newline before appending
+
+
     if os.path.exists(INSP_CSV) and os.path.getsize(INSP_CSV) > 0:
         with open(INSP_CSV, "rb+") as f:
             f.seek(-1, os.SEEK_END)
             if f.read(1) != b"\n":
                 f.write(b"\n")
-                
+
     append_df.to_csv(INSP_CSV, mode="a", header=False, index=False)
     print(f"\n  [SAVED]  {len(append_df)} row(s) appended to inspections_raw.csv")
 
-    # -- Insert into DB --
+
     try:
-        # Get city map
+
         with engine.connect() as conn:
             city_rows = conn.execute(
                 text("SELECT CityName, CityID FROM dim.DimCity")
@@ -253,7 +223,7 @@ def run_pipeline() -> pd.DataFrame:
     except Exception as e:
         print(f"  [DB-WARN] DB insert skipped: {e.__class__.__name__}: {e}")
 
-    # -- Save auto-inspection report --
+
     report_path = os.path.join(BASE_DIR, "data", "auto_inspection_log.csv")
     if os.path.exists(report_path):
         new_insp_df.to_csv(report_path, mode="a", header=False, index=False)
@@ -268,8 +238,5 @@ def run_pipeline() -> pd.DataFrame:
     return new_insp_df
 
 
-# ==============================================================
-#  ENTRY POINT
-# ==============================================================
 if __name__ == "__main__":
     run_pipeline()

@@ -1,12 +1,3 @@
-"""
-Quality & Compliance Data Warehouse    Data Shield ETL
-========================================================
-Reads inspections_raw.csv, validates every row, and routes:
-    Valid    fact.FactInspections
-    Corrupt  fact.Quarantine_Logs  (row stored as JSON + error message)
-
-Dependencies:  pip install pandas sqlalchemy pyodbc tqdm colorama
-"""
 
 import json
 import os
@@ -18,45 +9,27 @@ from colorama import Fore, Style, init as colorama_init
 from sqlalchemy import create_engine, text
 from tqdm import tqdm
 
-# ---------------------------------------------------------------------------
-#   CONNECTION CONFIG    Localhost / Windows Authentication
-# ---------------------------------------------------------------------------
-# Using Windows Auth (Trusted_Connection)  no password needed on localhost.
-# If you use SQL Server Express, change to: "localhost\\SQLEXPRESS"
+
 SQL_SERVER      = r"(localdb)\MeshariServer"
 SQL_DATABASE    = "Quality_Compliance_DW"
 SQL_DRIVER      = "ODBC Driver 17 for SQL Server"
 
-# ---------------------------------------------------------------------------
-# Paths
-# ---------------------------------------------------------------------------
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INSPECTIONS_CSV = os.path.join(BASE_DIR, "data", "inspections_raw.csv")
 SOURCE_FILE_LABEL = "inspections_raw.csv"
 
-# ---------------------------------------------------------------------------
-# Validation thresholds
-# ---------------------------------------------------------------------------
-MAX_WATTAGE = 5000          # MeasuredWattage above this  corrupted
-FUTURE_CUTOFF = datetime.now()   # InspectionDate beyond today  corrupted
+
+MAX_WATTAGE = 5000
+FUTURE_CUTOFF = datetime.now()
 
 colorama_init(autoreset=True)
 
 
-# ===================================================================
-# 1.  VALIDATION ENGINE
-# ===================================================================
 def validate_row(row: pd.Series) -> tuple[bool, str]:
-    """
-    Return (is_valid, error_message).
-    A row is CORRUPTED if ANY of the following rules fire:
-       MeasuredWattage > 5 000
-       InspectionDate is in the future
-       Result is empty / NaN
-    """
     errors: list[str] = []
 
-    # Rule 1  Impossible wattage
+
     try:
         wattage = float(row["MeasuredWattage"])
         if wattage > MAX_WATTAGE:
@@ -64,7 +37,7 @@ def validate_row(row: pd.Series) -> tuple[bool, str]:
     except (ValueError, TypeError):
         errors.append(f"MeasuredWattage is not a valid number: {row['MeasuredWattage']}")
 
-    # Rule 2  Future inspection date
+
     try:
         insp_date = pd.to_datetime(row["InspectionDate"])
         if insp_date > FUTURE_CUTOFF:
@@ -72,7 +45,7 @@ def validate_row(row: pd.Series) -> tuple[bool, str]:
     except Exception:
         errors.append(f"InspectionDate is invalid: {row['InspectionDate']}")
 
-    # Rule 3  Missing Result
+
     if pd.isna(row.get("Result")) or str(row.get("Result", "")).strip() == "":
         errors.append("Result field is empty or missing")
 
@@ -81,14 +54,10 @@ def validate_row(row: pd.Series) -> tuple[bool, str]:
     return True, ""
 
 
-# ===================================================================
-# 2.  DATABASE HELPERS
-# ===================================================================
 def get_engine():
-    """Build a SQLAlchemy engine for SQL Server (LocalDB-safe)."""
     import pyodbc
-    # LocalDB names contain parentheses/backslashes that break URL parsing,
-    # so we pass a raw pyodbc connection string via the creator parameter.
+
+
     raw = (
         f"DRIVER={{{SQL_DRIVER}}};"
         f"SERVER={SQL_SERVER};"
@@ -102,21 +71,13 @@ def get_engine():
     )
 
 
-def insert_valid_rows(engine, valid_df: pd.DataFrame, city_map: dict[str, int]) -> int:
-    """Bulk-insert valid inspection rows into fact.FactInspections."""
-    if valid_df.empty:
+def insert_valid_rows(engine, df_final: pd.DataFrame) -> int:
+    if df_final.empty:
         return 0
-    rows = [
-        (
-            int(r["InspectionID"]),
-            int(r["ProductID"]),
-            int(pd.to_datetime(r["InspectionDate"]).strftime('%Y%m%d')),
-            float(r["MeasuredWattage"]),
-            city_map.get(str(r["City"]).strip(), -1),
-            str(r["Result"]).strip(),
-        )
-        for _, r in valid_df.iterrows()
-    ]
+
+
+    rows = [tuple(x) for x in df_final.itertuples(index=False, name=None)]
+
     with engine.begin() as conn:
         cur = conn.connection.cursor()
         cur.fast_executemany = True
@@ -130,7 +91,6 @@ def insert_valid_rows(engine, valid_df: pd.DataFrame, city_map: dict[str, int]) 
 
 
 def insert_quarantine_rows(engine, quarantine_records: list[dict]) -> int:
-    """Insert corrupted rows into fact.Quarantine_Logs."""
     if not quarantine_records:
         return 0
     rows = [
@@ -149,13 +109,12 @@ def insert_quarantine_rows(engine, quarantine_records: list[dict]) -> int:
 
 
 def insert_quarantine_alert(engine, n_quarantined: int, total_records: int) -> None:
-    """Insert a summary alert if corrupted records were found."""
     if n_quarantined == 0 or total_records == 0:
         return
-    
+
     rate = (n_quarantined / total_records) * 100
     msg = f"Data Shield Alert: {n_quarantined} out of {total_records} records failed validation."
-    
+
     with engine.begin() as conn:
         conn.execute(
             text("INSERT INTO fact.Quarantine_Alerts (FailedRecords, TotalRecords, QuarantineRate, AlertMessage) "
@@ -164,28 +123,52 @@ def insert_quarantine_alert(engine, n_quarantined: int, total_records: int) -> N
         )
 
 
-# ===================================================================
-# 3.  MAIN PIPELINE
-# ===================================================================
 def main() -> None:
-    # --- Banner --------------------------------------------------------
+
     print()
     print(f"{Fore.CYAN}{'=' * 60}")
     print(f"  [DATA SHIELD ETL]    Quality & Compliance DW")
     print(f"{'=' * 60}{Style.RESET_ALL}")
     print()
 
-    # --- Load CSV -------------------------------------------------------
+
     if not os.path.isfile(INSPECTIONS_CSV):
         print(f"{Fore.RED}  File not found: {INSPECTIONS_CSV}{Style.RESET_ALL}")
         sys.exit(1)
 
     df = pd.read_csv(INSPECTIONS_CSV)
     df.columns = df.columns.str.strip()
-    total = len(df)
-    print(f"  [FILE]  Loaded {Fore.YELLOW}{total:,}{Style.RESET_ALL} rows from {SOURCE_FILE_LABEL}")
 
-    # --- Auto-Classification from dim.ComplianceRules -------------------
+
+    import pyodbc as _pyodbc
+    _raw = (
+        f"DRIVER={{{SQL_DRIVER}}};"
+        f"SERVER={SQL_SERVER};"
+        f"DATABASE={SQL_DATABASE};"
+        f"Trusted_Connection=yes;"
+    )
+    _eng = create_engine(
+        "mssql+pyodbc://",
+        creator=lambda: _pyodbc.connect(_raw),
+        fast_executemany=True,
+    )
+    try:
+        with _eng.connect() as _conn:
+            _res = _conn.execute(text("SELECT InspectionID FROM fact.FactInspections"))
+            existing_ids = {row[0] for row in _res.fetchall()}
+    except Exception:
+        existing_ids = set()
+
+    df = df[~df["InspectionID"].isin(existing_ids)]
+    total = len(df)
+    if total == 0:
+        print(f"  [FILE]  No new records to process. All rows already exist in SQL.")
+        print()
+        sys.exit(0)
+
+    print(f"  [FILE]  Loaded {Fore.YELLOW}{total:,}{Style.RESET_ALL} NEW rows from {SOURCE_FILE_LABEL}")
+
+
     import pyodbc as _pyodbc
     _raw = (
         f"DRIVER={{{SQL_DRIVER}}};"
@@ -211,11 +194,11 @@ def main() -> None:
             os.path.join(BASE_DIR, "data", "products_tech.csv")
         )
         products_df.columns = products_df.columns.str.strip()
-        # Attach Category to each inspection row
+
         df = df.merge(products_df[["ProductID", "Category"]], on="ProductID", how="left")
-        # Attach rules per category
+
         df = df.merge(rules_df, on="Category", how="left")
-        # Auto-assign ComplianceStatus (vectorised)
+
         import numpy as _np
         in_range = df["MeasuredWattage"].between(df["LowerBound_W"], df["UpperBound_W"])
         df["ComplianceStatus"] = _np.where(
@@ -233,7 +216,7 @@ def main() -> None:
               f"ComplianceStatus set to Unknown.")
     print()
 
-    # --- Validate -------------------------------------------------------
+
     valid_rows: list[dict] = []
     quarantine_rows: list[dict] = []
 
@@ -264,12 +247,12 @@ def main() -> None:
     n_valid = len(valid_rows)
     n_quarantined = len(quarantine_rows)
 
-    # --- Database Load ----------------------------------------------------
+
     print(f"  [DB_CONN]  Connecting to SQL Server at {Fore.CYAN}{SQL_SERVER}{Style.RESET_ALL} ")
 
     import pyodbc
-    # LocalDB names contain parentheses/backslashes that break URL parsing,
-    # so we pass a raw pyodbc connection string via the creator parameter.
+
+
     raw_conn_str = (
         f"DRIVER={{{SQL_DRIVER}}};"
         f"SERVER={SQL_SERVER};"
@@ -282,19 +265,37 @@ def main() -> None:
         fast_executemany=True,
     )
 
-    # Fetch city map for ID lookups and truncate old data
+
     with engine.begin() as conn:
-        # Clear out old fact data for a fresh ETL run
-        conn.execute(text("TRUNCATE TABLE fact.FactInspections"))
-        conn.execute(text("TRUNCATE TABLE fact.Quarantine_Logs"))
-        conn.execute(text("TRUNCATE TABLE fact.Quarantine_Alerts"))
-        
         result = conn.execute(text("SELECT CityName, CityID FROM dim.DimCity"))
         city_map = {row[0]: row[1] for row in result.fetchall()}
 
     with tqdm(total=3, desc="  [LOADING_DB]", ncols=70) as pbar:
         valid_df = pd.DataFrame(valid_rows)
-        insert_valid_rows(engine, valid_df, city_map)
+
+        if not valid_df.empty:
+            valid_df['DateID'] = pd.to_datetime(valid_df['InspectionDate']).dt.strftime('%Y%m%d').astype(int)
+            valid_df['CityID'] = valid_df['City'].astype(str).str.strip().map(city_map).fillna(-1).astype(int)
+
+
+            ordered_cols = ['InspectionID', 'ProductID', 'DateID', 'MeasuredWattage', 'CityID', 'Result']
+            insert_df = valid_df[ordered_cols].copy()
+        else:
+            insert_df = pd.DataFrame(columns=['InspectionID', 'ProductID', 'DateID', 'MeasuredWattage', 'CityID', 'Result'])
+
+
+        try:
+            with engine.connect() as _conn:
+                sql_cols = list(_conn.execute(text("SELECT TOP 0 * FROM fact.FactInspections")).keys())
+                print(f"\nSQL Columns: {sql_cols}")
+        except Exception as e:
+            print(f"\nSQL Columns: [Error fetching: {e}]")
+
+        print(f"Python DF Columns: {insert_df.columns.tolist()}")
+        print()
+
+
+        insert_valid_rows(engine, insert_df)
         pbar.update(1)
 
         insert_quarantine_rows(engine, quarantine_rows)
@@ -303,7 +304,7 @@ def main() -> None:
         insert_quarantine_alert(engine, n_quarantined, total)
         pbar.update(1)
 
-    # --- Summary --------------------------------------------------------
+
     print()
     print(f"{Fore.CYAN}{'' * 60}{Style.RESET_ALL}")
     print(f"  [ETL SUMMARY]  {Fore.WHITE}{Style.BRIGHT}ETL SUMMARY{Style.RESET_ALL}")
